@@ -1,0 +1,241 @@
+/**
+ * Engine de comandos — núcleo puro e determinístico (exceto relógio/ids).
+ * Usado pelo processo main do Electron (fonte da verdade) e pelo modo
+ * navegador (fallback sem Electron).
+ */
+import type {
+  IdleBackground, MediaItem, MediaKind, RundownItem, ScreenConfig, ScreenGroup, ScreenLive, ScreenTarget, SharedState
+} from './types'
+import { SEED_GROUPS, SEED_LIBRARY, SEED_RUNDOWN, SEED_SCREENS } from './seed'
+
+export interface AppState extends SharedState {
+  controlledScreenId: string
+  defaultTarget: ScreenTarget
+  cursor: number
+  projectName: string
+}
+
+export type Command =
+  | { type: 'send'; mediaId: string; target: ScreenTarget; index?: number }
+  | { type: 'clear'; target: ScreenTarget }
+  | { type: 'toggleBlackout'; screenId: string }
+  | { type: 'setGlobalBlackout'; on: boolean }
+  | { type: 'step'; screenId: string; delta: number }
+  | { type: 'togglePlay'; screenId: string }
+  | { type: 'seek'; screenId: string; sec: number }
+  | { type: 'setBackground'; screenId: string; bg: IdleBackground }
+  | { type: 'updateScreen'; id: string; patch: Partial<ScreenConfig> }
+  | { type: 'addScreen'; screen?: Partial<ScreenConfig> }
+  | { type: 'removeScreen'; id: string }
+  | { type: 'saveGroup'; group: ScreenGroup }
+  | { type: 'removeGroup'; id: string }
+  | { type: 'setRundownTarget'; itemId: string; target: ScreenTarget }
+  | { type: 'addToRundown'; mediaId: string; target?: ScreenTarget }
+  | { type: 'removeFromRundown'; id: string }
+  | { type: 'moveRundown'; from: number; to: number }
+  | { type: 'goRundown'; index: number }
+  | { type: 'nextRundown' }
+  | { type: 'prevRundown' }
+  | { type: 'addMedia'; items: MediaItem[] }
+  | { type: 'updateMedia'; id: string; patch: Partial<MediaItem> }
+  | { type: 'removeMedia'; id: string }
+  | { type: 'addText'; title: string; raw: string }
+  | { type: 'select'; screenId: string }
+  | { type: 'setDefaultTarget'; target: ScreenTarget }
+  | { type: 'setProjectName'; name: string }
+
+export const uid = () => Math.random().toString(36).slice(2, 10)
+
+export function createInitialState(): AppState {
+  return {
+    screens: SEED_SCREENS,
+    groups: SEED_GROUPS,
+    library: SEED_LIBRARY,
+    rundown: SEED_RUNDOWN,
+    live: {},
+    globalBlackout: false,
+    controlledScreenId: SEED_SCREENS[0].id,
+    defaultTarget: { type: 'all' },
+    cursor: -1,
+    projectName: 'Formatura de Engenharia'
+  }
+}
+
+export function toAppState(s: AppState): AppState {
+  return {
+    screens: s.screens, groups: s.groups, library: s.library, rundown: s.rundown, live: s.live,
+    globalBlackout: s.globalBlackout, controlledScreenId: s.controlledScreenId, defaultTarget: s.defaultTarget,
+    cursor: s.cursor, projectName: s.projectName
+  }
+}
+
+/** Estado que vale a pena salvar em disco (sem o "ao vivo"). */
+export function toPersisted(s: AppState): AppState {
+  return { ...toAppState(s), live: {}, cursor: -1, globalBlackout: false }
+}
+
+export function resolveTarget(s: Pick<SharedState, 'screens' | 'groups'>, t: ScreenTarget): string[] {
+  const usable = s.screens.filter((x) => x.enabled && x.role === 'projection')
+  switch (t.type) {
+    case 'all': return usable.map((x) => x.id)
+    case 'screen': return usable.filter((x) => x.id === t.screenId).map((x) => x.id)
+    case 'group': {
+      const grp = s.groups.find((x) => x.id === t.groupId)
+      return usable.filter((x) => grp?.screenIds.includes(x.id)).map((x) => x.id)
+    }
+  }
+}
+
+export function targetLabel(s: Pick<SharedState, 'screens' | 'groups'>, t: ScreenTarget): string {
+  if (t.type === 'all') return 'Todas'
+  if (t.type === 'group') return s.groups.find((g) => g.id === t.groupId)?.name ?? 'Grupo'
+  return s.screens.find((x) => x.id === t.screenId)?.name ?? 'Tela'
+}
+
+export function kindLabel(k: MediaKind) {
+  return { slide: 'Slides', video: 'Vídeo', image: 'Imagem', text: 'Texto' }[k]
+}
+
+const emptyLive = (): ScreenLive => ({ index: 0, blackout: false, playing: false, startedAt: 0, pausedAt: 0, audio: false })
+
+function send(s: AppState, mediaId: string, target: ScreenTarget, index = 0, now = Date.now()): AppState {
+  const live = { ...s.live }
+  resolveTarget(s, target).forEach((id, i) => {
+    live[id] = { ...emptyLive(), mediaId, index, playing: true, startedAt: now, audio: i === 0 }
+  })
+  return { ...s, live }
+}
+
+function goRundown(s: AppState, i: number): AppState {
+  const it = s.rundown[i]
+  if (!it) return s
+  return { ...send(s, it.mediaId, it.target), cursor: i }
+}
+
+export function applyCommand(s: AppState, c: Command, now = Date.now()): AppState {
+  switch (c.type) {
+    case 'send': return send(s, c.mediaId, c.target, c.index, now)
+
+    case 'clear': {
+      const live = { ...s.live }
+      resolveTarget(s, c.target).forEach((id) => { live[id] = { ...emptyLive(), blackout: live[id]?.blackout ?? false } })
+      return { ...s, live }
+    }
+
+    case 'toggleBlackout': {
+      const cur = s.live[c.screenId] ?? emptyLive()
+      return { ...s, live: { ...s.live, [c.screenId]: { ...cur, blackout: !cur.blackout } } }
+    }
+
+    case 'setGlobalBlackout': return { ...s, globalBlackout: c.on }
+
+    case 'step': {
+      const cur = s.live[c.screenId]
+      const m = s.library.find((x) => x.id === cur?.mediaId)
+      const len = m?.pages?.length ?? m?.texts?.length ?? 0
+      if (!cur || len < 2) return s
+      const index = Math.min(len - 1, Math.max(0, cur.index + c.delta))
+      return { ...s, live: { ...s.live, [c.screenId]: { ...cur, index } } }
+    }
+
+    case 'togglePlay': {
+      const cur = s.live[c.screenId]
+      if (!cur?.mediaId) return s
+      // aplica a todas as telas que exibem a mesma mídia (mantém sincronia)
+      const live = { ...s.live }
+      const pos = cur.playing ? (now - cur.startedAt) / 1000 : cur.pausedAt
+      for (const [id, l] of Object.entries(live)) {
+        if (l.mediaId !== cur.mediaId) continue
+        live[id] = cur.playing
+          ? { ...l, playing: false, pausedAt: pos }
+          : { ...l, playing: true, startedAt: now - pos * 1000 }
+      }
+      return { ...s, live }
+    }
+
+    case 'seek': {
+      const cur = s.live[c.screenId]
+      if (!cur?.mediaId) return s
+      const live = { ...s.live }
+      for (const [id, l] of Object.entries(live)) {
+        if (l.mediaId === cur.mediaId) live[id] = { ...l, startedAt: now - c.sec * 1000, pausedAt: c.sec }
+      }
+      return { ...s, live }
+    }
+
+    case 'setBackground':
+      return { ...s, screens: s.screens.map((x) => (x.id === c.screenId ? { ...x, background: c.bg } : x)) }
+
+    case 'updateScreen':
+      return { ...s, screens: s.screens.map((x) => (x.id === c.id ? { ...x, ...c.patch, id: x.id } : x)) }
+
+    case 'addScreen': {
+      const sc: ScreenConfig = {
+        id: `tela-${uid()}`, name: `Tela ${s.screens.length + 1}`, description: 'Nova saída', width: 1920, height: 1080,
+        role: 'projection', enabled: true, background: SEED_SCREENS[0].background, ...c.screen
+      }
+      return { ...s, screens: [...s.screens, sc] }
+    }
+
+    case 'removeScreen': {
+      const { [c.id]: _removed, ...live } = s.live
+      return {
+        ...s,
+        live,
+        screens: s.screens.filter((x) => x.id !== c.id),
+        groups: s.groups.map((g) => ({ ...g, screenIds: g.screenIds.filter((x) => x !== c.id) })),
+        controlledScreenId: s.controlledScreenId === c.id ? (s.screens.find((x) => x.id !== c.id)?.id ?? '') : s.controlledScreenId
+      }
+    }
+
+    case 'saveGroup': {
+      const exists = s.groups.some((x) => x.id === c.group.id)
+      return { ...s, groups: exists ? s.groups.map((x) => (x.id === c.group.id ? c.group : x)) : [...s.groups, c.group] }
+    }
+
+    case 'removeGroup': return { ...s, groups: s.groups.filter((g) => g.id !== c.id) }
+
+    case 'setRundownTarget':
+      return { ...s, rundown: s.rundown.map((r) => (r.id === c.itemId ? { ...r, target: c.target } : r)) }
+
+    case 'addToRundown': {
+      const m = s.library.find((x) => x.id === c.mediaId)
+      if (!m) return s
+      const item: RundownItem = {
+        id: uid(), label: m.title.replace(/\.\w+$/, ''), subtitle: kindLabel(m.kind), mediaId: m.id, target: c.target ?? s.defaultTarget
+      }
+      return { ...s, rundown: [...s.rundown, item] }
+    }
+
+    case 'removeFromRundown': return { ...s, rundown: s.rundown.filter((r) => r.id !== c.id), cursor: -1 }
+
+    case 'moveRundown': {
+      const list = [...s.rundown]
+      const [it] = list.splice(c.from, 1)
+      if (!it) return s
+      list.splice(Math.min(c.to, list.length), 0, it)
+      return { ...s, rundown: list, cursor: -1 }
+    }
+
+    case 'goRundown': return goRundown(s, c.index)
+    case 'nextRundown': return s.cursor < s.rundown.length - 1 ? goRundown(s, s.cursor + 1) : s
+    case 'prevRundown': return s.cursor > 0 ? goRundown(s, s.cursor - 1) : s
+
+    case 'addMedia': return { ...s, library: [...s.library, ...c.items] }
+    case 'updateMedia': return { ...s, library: s.library.map((m) => (m.id === c.id ? { ...m, ...c.patch, id: m.id } : m)) }
+    case 'removeMedia':
+      return { ...s, library: s.library.filter((m) => m.id !== c.id), rundown: s.rundown.filter((r) => r.mediaId !== c.id) }
+
+    case 'addText': {
+      const texts = c.raw.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)
+      if (!texts.length) return s
+      return { ...s, library: [...s.library, { id: uid(), kind: 'text', title: c.title, gradient: 'linear-gradient(135deg,#222a4a,#3b2f7a)', texts }] }
+    }
+
+    case 'select': return { ...s, controlledScreenId: c.screenId }
+    case 'setDefaultTarget': return { ...s, defaultTarget: c.target }
+    case 'setProjectName': return { ...s, projectName: c.name }
+
+    default: return s
+  }
+}

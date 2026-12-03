@@ -1,0 +1,69 @@
+import { BrowserWindow } from 'electron'
+import { join } from 'node:path'
+import type { ScreenConfig } from '../../src/shared/types'
+
+const preload = join(__dirname, '../preload/index.cjs')
+
+export const isDev = !!process.env['ELECTRON_RENDERER_URL']
+const appIcon = isDev ? join(__dirname, '../../public/logo.png') : join(__dirname, '../renderer/logo.png')
+
+export function loadPage(win: BrowserWindow, page: 'index' | 'output', query: Record<string, string> = {}) {
+  if (isDev) {
+    const url = new URL(`${process.env['ELECTRON_RENDERER_URL']}/${page === 'index' ? '' : 'output.html'}`)
+    for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v)
+    return win.loadURL(url.toString())
+  }
+  return win.loadFile(join(__dirname, `../renderer/${page}.html`), { query })
+}
+
+const secure: Electron.WebPreferences = {
+  preload,
+  contextIsolation: true,
+  nodeIntegration: false,
+  sandbox: true,
+  autoplayPolicy: 'no-user-gesture-required'
+}
+
+export function createControlWindow(): BrowserWindow {
+  const win = new BrowserWindow({
+    width: 1600,
+    height: 960,
+    minWidth: 1200,
+    minHeight: 720,
+    show: false,
+    title: 'Hub Screen',
+    icon: appIcon,
+    backgroundColor: '#0e0f14',
+    autoHideMenuBar: true,
+    webPreferences: secure
+  })
+  win.once('ready-to-show', () => { win.maximize(); win.show() })
+  // links externos nunca abrem dentro do app
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  void loadPage(win, 'index')
+  return win
+}
+
+/** Janela de saída: tela cheia no monitor associado, ou janela flutuante se não houver monitor. */
+export function createOutputWindow(sc: ScreenConfig, display?: Electron.Display): BrowserWindow {
+  const base: Electron.BrowserWindowConstructorOptions = {
+    title: `Hub Screen — ${sc.name}`,
+    backgroundColor: '#000000',
+    show: false,
+    autoHideMenuBar: true,
+    webPreferences: secure
+  }
+  const win = display
+    ? new BrowserWindow({
+        ...base,
+        x: display.bounds.x, y: display.bounds.y, width: display.bounds.width, height: display.bounds.height,
+        frame: false, fullscreen: true, skipTaskbar: true, alwaysOnTop: true
+      })
+    : new BrowserWindow({ ...base, width: 960, height: 540, useContentSize: true })
+
+  if (display) win.setAlwaysOnTop(true, 'screen-saver')
+  win.once('ready-to-show', () => win.showInactive())
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  void loadPage(win, 'output', { screen: sc.id })
+  return win
+}
