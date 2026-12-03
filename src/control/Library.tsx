@@ -30,9 +30,10 @@ function Thumb({ m }: { m: MediaItem }) {
   const Icon = m.kind === 'video' ? Film : m.kind === 'text' ? FileText : m.kind === 'image' ? ImageIcon : Presentation
   return (
     <div className="relative grid h-11 w-16 shrink-0 place-items-center overflow-hidden rounded-md" style={{ background: m.gradient }}>
-      {m.src && m.kind === 'image' && <img src={m.src} className="absolute inset-0 h-full w-full object-cover" />}
+      {m.src && (m.kind === 'image' || m.kind === 'slide') && <img src={m.src} className="absolute inset-0 h-full w-full object-cover" />}
+      {m.src && m.kind === 'slide' && <div className="absolute inset-0 bg-black/35" />}
       {m.src && m.kind === 'video' && <video src={m.src} className="absolute inset-0 h-full w-full object-cover" muted />}
-      {!m.src && <Icon size={16} className="text-white/80" />}
+      {(!m.src || m.kind === 'slide') && <Icon size={16} className="relative text-white/90 drop-shadow" />}
     </div>
   )
 }

@@ -65,9 +65,11 @@ function MediaLayer({ media, live, preview }: { media: MediaItem; live: ScreenLi
   if (media.kind === 'slide') {
     const page = media.pages?.[live.index]
     return (
-      <div className="absolute inset-0 flex flex-col justify-center px-[8cqw]" style={{ background: media.gradient }}>
-        <h1 className="font-bold leading-tight text-white" style={{ fontSize: '6.5cqw' }}>{page?.title}</h1>
-        {page?.subtitle && <p className="mt-[2cqw] text-white/80" style={{ fontSize: '2.6cqw' }}>{page.subtitle}</p>}
+      <div className="absolute inset-0 flex flex-col justify-center overflow-hidden px-[8cqw]" style={{ background: media.gradient }}>
+        {media.src && <img src={media.src} className="absolute inset-0 h-full w-full object-cover" />}
+        {media.src && <div className="absolute inset-0 bg-black/55" />}
+        <h1 className="relative font-bold leading-tight text-white drop-shadow-lg" style={{ fontSize: '6.5cqw' }}>{page?.title}</h1>
+        {page?.subtitle && <p className="relative mt-[2cqw] text-white/85 drop-shadow" style={{ fontSize: '2.6cqw' }}>{page.subtitle}</p>}
       </div>
     )
   }

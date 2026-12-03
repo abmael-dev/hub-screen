@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <radialGradient id="stageGlow" cx="50%" cy="82%" r="65%">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#3b1d7a" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#070512" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="beam1" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f0abfc" stop-opacity="0.7"/>
+      <stop offset="60%" stop-color="#9333ea" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#9333ea" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beam2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.65"/>
+      <stop offset="60%" stop-color="#2563eb" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#241345"/>
+      <stop offset="100%" stop-color="#06040d"/>
+    </linearGradient>
+    <filter id="blurLg"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="blurSm"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <rect width="1920" height="1080" fill="#070512"/>
+  <rect width="1920" height="1080" fill="url(#stageGlow)"/>
+  <!-- Treliça superior -->
+  <rect x="0" y="0" width="1920" height="58" fill="#0d0a1a"/>
+  <line x1="0" y1="58" x2="1920" y2="58" stroke="#2c224a" stroke-width="4"/>
+  <!-- Feixes de luz cênicos -->
+  <polygon points="280,58 140,1080 620,1080 340,58" fill="url(#beam1)" filter="url(#blurSm)"/>
+  <polygon points="620,58 420,1080 940,1080 680,58" fill="url(#beam2)" filter="url(#blurSm)"/>
+  <polygon points="930,58 680,1080 1240,1080 990,58" fill="url(#beam1)" filter="url(#blurSm)"/>
+  <polygon points="1240,58 980,1080 1500,1080 1300,58" fill="url(#beam2)" filter="url(#blurSm)"/>
+  <polygon points="1580,58 1300,1080 1780,1080 1640,58" fill="url(#beam1)" filter="url(#blurSm)"/>
+  <!-- Refletores -->
+  <g fill="#ffffff" filter="url(#blurSm)">
+    <circle cx="310" cy="64" r="18"/><circle cx="650" cy="64" r="18"/>
+    <circle cx="960" cy="64" r="22"/><circle cx="1270" cy="64" r="18"/><circle cx="1610" cy="64" r="18"/>
+  </g>
+  <!-- Neblina luminosa no palco -->
+  <ellipse cx="960" cy="820" rx="820" ry="120" fill="#a855f7" opacity="0.22" filter="url(#blurLg)"/>
+  <ellipse cx="960" cy="850" rx="520" ry="70" fill="#38bdf8" opacity="0.18" filter="url(#blurLg)"/>
+  <!-- Piso do palco -->
+  <polygon points="0,840 1920,840 1920,1080 0,1080" fill="url(#floor)"/>
+  <line x1="0" y1="840" x2="1920" y2="840" stroke="#c084fc" stroke-opacity="0.45" stroke-width="3"/>
+  <!-- Partículas de luz -->
+  <g fill="#f5d0fe" opacity="0.55">
+    <circle cx="420" cy="420" r="3"/><circle cx="540" cy="310" r="2"/><circle cx="760" cy="520" r="3.5"/>
+    <circle cx="910" cy="380" r="2.5"/><circle cx="1090" cy="460" r="3"/><circle cx="1220" cy="290" r="2"/>
+    <circle cx="1390" cy="510" r="3.5"/><circle cx="1510" cy="360" r="2"/><circle cx="670" cy="670" r="2.5"/>
+    <circle cx="1180" cy="640" r="3"/><circle cx="840" cy="700" r="2"/><circle cx="1020" cy="580" r="3"/>
+  </g>
+</svg>

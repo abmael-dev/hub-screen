@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#173068"/>
+      <stop offset="55%" stop-color="#0b1838"/>
+      <stop offset="100%" stop-color="#050a18"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#a16207"/>
+    </linearGradient>
+    <linearGradient id="shieldBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <!-- Moldura sutil -->
+  <rect x="64" y="64" width="1792" height="952" rx="24" fill="none" stroke="url(#gold)" stroke-opacity="0.35" stroke-width="2"/>
+  <rect x="82" y="82" width="1756" height="916" rx="18" fill="none" stroke="url(#gold)" stroke-opacity="0.18" stroke-width="1"/>
+  <!-- Anéis de fundo -->
+  <circle cx="960" cy="480" r="340" fill="none" stroke="url(#gold)" stroke-opacity="0.14" stroke-width="2"/>
+  <circle cx="960" cy="480" r="290" fill="none" stroke="url(#gold)" stroke-opacity="0.24" stroke-width="1.5" stroke-dasharray="10 10"/>
+  <!-- Escudo central -->
+  <path d="M960,210 L1145,275 L1145,470 C1145,610 1055,705 960,750 C865,705 775,610 775,470 L775,275 Z" fill="url(#shieldBg)" stroke="url(#gold)" stroke-width="8"/>
+  <path d="M960,242 L1115,296 L1115,465 C1115,585 1040,668 960,710 C880,668 805,585 805,465 L805,296 Z" fill="none" stroke="url(#gold)" stroke-opacity="0.45" stroke-width="2"/>
+  <!-- Estrela e geometria de engenharia -->
+  <polygon points="960,315 982,378 1048,378 994,418 1014,482 960,444 906,482 926,418 872,378 938,378" fill="url(#gold)"/>
+  <line x1="860" y1="530" x2="1060" y2="530" stroke="url(#gold)" stroke-width="3" stroke-opacity="0.8"/>
+  <text x="960" y="610" text-anchor="middle" fill="#fef08a" font-family="Georgia, serif" font-size="68" font-weight="700" letter-spacing="10">2026</text>
+  <!-- Faixa inferior -->
+  <text x="960" y="860" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="42" font-weight="600" letter-spacing="14">TURMA DE ENGENHARIA</text>
+  <text x="960" y="916" text-anchor="middle" fill="#eab308" font-family="Segoe UI, Arial, sans-serif" font-size="24" letter-spacing="8">FORMATURA · SOLENIDADE</text>
+</svg>

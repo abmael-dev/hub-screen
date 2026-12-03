@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events'
 import {
   applyCommand, createInitialState, toAppState, toPersisted, type AppState, type Command
 } from '../../src/shared/engine'
+import { hydrateSeedLibrary } from '../../src/shared/seed'
 import { loadState, saveStateDebounced } from './persistence'
 
 /**
@@ -13,7 +14,10 @@ export class StateService extends EventEmitter {
 
   async init() {
     const saved = await loadState()
-    if (saved) this.state = { ...createInitialState(), ...saved, live: {}, cursor: -1, globalBlackout: false }
+    if (saved) {
+      const library = hydrateSeedLibrary(saved.library ?? [])
+      this.state = { ...createInitialState(), ...saved, library, live: {}, cursor: -1, globalBlackout: false }
+    }
   }
 
   get(): AppState {

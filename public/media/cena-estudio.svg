@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <radialGradient id="studioBg" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#13294b"/>
+      <stop offset="52%" stop-color="#0a1228"/>
+      <stop offset="100%" stop-color="#040711"/>
+    </radialGradient>
+    <linearGradient id="ring1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#c084fc"/>
+    </linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="14"/></filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#studioBg)"/>
+  <!-- Grade arquitetônica em perspectiva -->
+  <g stroke="#38bdf8" stroke-opacity="0.14" stroke-width="1.5">
+    <line x1="0" y1="740" x2="1920" y2="740"/><line x1="0" y1="800" x2="1920" y2="800"/>
+    <line x1="0" y1="880" x2="1920" y2="880"/><line x1="0" y1="980" x2="1920" y2="980"/>
+    <line x1="960" y1="540" x2="0" y2="1080"/><line x1="960" y1="540" x2="320" y2="1080"/>
+    <line x1="960" y1="540" x2="640" y2="1080"/><line x1="960" y1="540" x2="960" y2="1080"/>
+    <line x1="960" y1="540" x2="1280" y2="1080"/><line x1="960" y1="540" x2="1600" y2="1080"/>
+    <line x1="960" y1="540" x2="1920" y2="1080"/>
+  </g>
+  <!-- Anéis luminosos broadcast -->
+  <circle cx="960" cy="490" r="310" fill="none" stroke="url(#ring1)" stroke-width="10" opacity="0.35" filter="url(#glow)"/>
+  <circle cx="960" cy="490" r="310" fill="none" stroke="url(#ring1)" stroke-width="3"/>
+  <circle cx="960" cy="490" r="240" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="28 16"/>
+  <circle cx="960" cy="490" r="170" fill="none" stroke="#c084fc" stroke-opacity="0.5" stroke-width="2"/>
+  <!-- Linhas horizontais de estúdio -->
+  <rect x="140" y="486" width="440" height="4" rx="2" fill="url(#ring1)" opacity="0.65"/>
+  <rect x="1340" y="486" width="440" height="4" rx="2" fill="url(#ring1)" opacity="0.65"/>
+  <!-- Pontos luminosos -->
+  <g fill="#7dd3fc" opacity="0.8">
+    <circle cx="580" cy="488" r="5"/><circle cx="1340" cy="488" r="5"/>
+    <circle cx="960" cy="180" r="5"/><circle cx="960" cy="800" r="5"/>
+  </g>
+</svg>
