@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Eraser, ExternalLink, ImageIcon, ChevronLeft, ChevronRight, MonitorOff, Download } from 'lucide-react'
+import { Eraser, ExternalLink, ImageIcon, ChevronLeft, ChevronRight, MonitorOff, Download, Play } from 'lucide-react'
 import type { ScreenConfig, ScreenTarget } from '@/shared/types'
 import { BACKGROUND_PRESETS } from '@/shared/seed'
 import { resolveTarget, targetLabel, useHub } from '@/store/hub'
@@ -24,9 +24,9 @@ function DropZone({ label, target, small }: { label: string; target: ScreenTarge
         const id = e.dataTransfer.getData(MEDIA_MIME)
         if (id) send(id, target)
       }}
-      className={`flex items-center justify-center gap-2 rounded-lg border border-dashed text-xs transition ${small ? 'px-3 py-1.5' : 'py-2.5'} ${over ? 'border-accent bg-accent/20 text-white' : 'border-line text-white/40'}`}
+      className={`flex items-center justify-center gap-2 rounded-lg border border-dashed text-xs transition-colors ${small ? 'px-3 py-1.5' : 'py-2.5'} ${over ? 'border-accent2 bg-accent/20 text-white' : 'border-line2 text-subtle'}`}
     >
-      <Download size={13} /> {label}
+      <Download size={13} aria-hidden /> {label}
     </div>
   )
 }
@@ -35,16 +35,19 @@ function BackgroundMenu({ screen }: { screen: ScreenConfig }) {
   const setBackground = useHub((s) => s.setBackground)
   const setBackgroundFile = useHub((s) => s.setBackgroundFile)
   return (
-    <Popover align="left" trigger={(t) => <button className="btn flex-1" onClick={t} title="Fundo de espera desta tela"><ImageIcon size={14} /> Fundo</button>}>
+    <Popover align="left" trigger={(t) => <button className="btn flex-1" onClick={t} aria-haspopup="menu" title="Fundo de espera desta tela"><ImageIcon size={14} /> Fundo</button>}>
       {(close) => (
-        <div className="w-56 p-1">
-          <div className="px-1 pb-2 text-[11px] uppercase tracking-wide text-white/40">Fundo de espera · {screen.name}</div>
+        <div className="w-60 p-1">
+          <div className="menu-label !px-1">Fundo de espera · {screen.name}</div>
           <div className="grid grid-cols-3 gap-2">
-            {BACKGROUND_PRESETS.map((p) => (
-              <button key={p.name} title={p.name} onClick={() => { setBackground(screen.id, p.bg); close() }}
-                className="aspect-video overflow-hidden rounded-md border border-line hover:border-accent"
-                style={p.bg.type === 'logo' ? { background: 'center / cover url(./logo.png)' } : { background: p.bg.value }} />
-            ))}
+            {BACKGROUND_PRESETS.map((p) => {
+              const active = screen.background.value === p.bg.value
+              return (
+                <button key={p.name} title={p.name} aria-label={p.name} aria-pressed={active} onClick={() => { setBackground(screen.id, p.bg); close() }}
+                  className={`aspect-video overflow-hidden rounded-md border transition-colors ${active ? 'border-accent2 ring-1 ring-accent2' : 'border-line2 hover:border-accent2'}`}
+                  style={p.bg.type === 'logo' ? { background: 'center / cover url(./logo.png)' } : { background: p.bg.value }} />
+              )
+            })}
           </div>
           <label className="btn mt-2 w-full">
             Usar imagem…
@@ -69,33 +72,54 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
   const len = media?.pages?.length ?? media?.texts?.length ?? 0
 
   const status = !screen.enabled ? 'off' : live?.blackout || globalBlackout ? 'black' : media ? 'live' : 'idle'
+  const badge = {
+    live: { label: 'Ao vivo', cls: 'bg-live text-[#06240f]' },
+    black: { label: 'Tela preta', cls: 'bg-danger text-white' },
+    idle: { label: 'Fundo de espera', cls: 'bg-black/65 text-white/85' },
+    off: { label: 'Desativada', cls: 'bg-black/65 text-white/70' }
+  }[status]
 
   return (
-    <div onClick={() => select(screen.id)}
-      className={`panel cursor-pointer p-3 transition ${selected ? 'border-accent ring-1 ring-accent' : status === 'live' ? 'border-live/50' : ''} ${!screen.enabled ? 'opacity-50' : ''}`}>
+    <div
+      onClick={() => select(screen.id)}
+      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); select(screen.id) } }}
+      tabIndex={0}
+      aria-label={`${screen.name}: ${badge.label}${selected ? ', controlando' : ''}`}
+      className={`panel cursor-pointer p-3 outline-none transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-accent2 ${selected ? 'border-accent ring-1 ring-accent' : status === 'live' ? 'border-live/45' : status === 'black' ? 'border-danger/45' : 'hover:border-line2'} ${!screen.enabled ? 'opacity-55' : ''}`}>
       <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
         <ScreenView screen={screen} live={live} library={library} globalBlackout={globalBlackout} preview />
+        <div className="absolute left-2 top-2 flex items-center gap-1.5">
+          <span className={`flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
+            {status === 'live' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#06240f]" aria-hidden />}
+            {badge.label}
+          </span>
+          {selected && <span className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">Controlando</span>}
+        </div>
         {len > 1 && live && (
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/70 to-transparent p-1.5">
-            <button className="btn !p-1" onClick={(e) => { e.stopPropagation(); step(screen.id, -1) }}><ChevronLeft size={14} /></button>
-            <span className="text-xs">{live.index + 1} / {len}</span>
-            <button className="btn !p-1" onClick={(e) => { e.stopPropagation(); step(screen.id, 1) }}><ChevronRight size={14} /></button>
+          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/75 to-transparent p-1.5">
+            <button className="btn btn-icon !bg-black/50 hover:!bg-black/70" aria-label="Slide anterior" onClick={(e) => { e.stopPropagation(); step(screen.id, -1) }}><ChevronLeft size={14} /></button>
+            <span className="text-xs font-semibold tabular-nums">{live.index + 1} / {len}</span>
+            <button className="btn btn-icon !bg-black/50 hover:!bg-black/70" aria-label="Próximo slide" onClick={(e) => { e.stopPropagation(); step(screen.id, 1) }}><ChevronRight size={14} /></button>
           </div>
         )}
       </div>
 
-      <div className="mt-2.5 flex items-start justify-between">
-        <div>
-          <div className="font-semibold">{screen.name}</div>
-          <div className="text-xs text-white/45">{screen.description} · {screen.width}x{screen.height}</div>
+      <div className="mt-3 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="truncate font-semibold">{screen.name}</div>
+          <div className="truncate text-xs text-muted">{screen.description} · <span className="tabular-nums">{screen.width}×{screen.height}</span></div>
         </div>
-        <button className="btn !p-1.5" title="Abrir janela de saída" onClick={(e) => { e.stopPropagation(); openOutput(screen.id) }}><ExternalLink size={14} /></button>
+        <button className="btn btn-ghost btn-icon" title="Abrir janela de saída" aria-label={`Abrir janela de saída da ${screen.name}`} onClick={(e) => { e.stopPropagation(); openOutput(screen.id) }}><ExternalLink size={14} /></button>
       </div>
-      {media && <div className="mt-1 truncate text-xs text-accent2">▶ {media.title}</div>}
+      <div className="mt-1 flex h-4 items-center gap-1.5 text-xs">
+        {media
+          ? <><Play size={11} className="shrink-0 fill-current text-accent2" aria-hidden /><span className="truncate text-accent2">{media.title}</span></>
+          : <span className="text-subtle">Sem conteúdo no ar</span>}
+      </div>
 
-      <div className="mt-2.5 flex gap-2" onClick={(e) => e.stopPropagation()}>
-        <button className={`btn btn-danger flex-1 ${live?.blackout ? 'on' : ''}`} onClick={() => toggleBlackout(screen.id)}><MonitorOff size={14} /> Tela preta</button>
-        <button className="btn flex-1" onClick={() => clear({ type: 'screen', screenId: screen.id })}><Eraser size={14} /> Limpar</button>
+      <div className="mt-3 flex gap-2" onClick={(e) => e.stopPropagation()}>
+        <button className={`btn btn-danger flex-1 ${live?.blackout ? 'on' : ''}`} aria-pressed={!!live?.blackout} title="Tela preta (B)" onClick={() => toggleBlackout(screen.id)}><MonitorOff size={14} /> Tela preta</button>
+        <button className="btn flex-1" title="Voltar ao fundo de espera (Esc)" disabled={!media} onClick={() => clear({ type: 'screen', screenId: screen.id })}><Eraser size={14} /> Limpar</button>
         <BackgroundMenu screen={screen} />
       </div>
       <div className="mt-2.5" onClick={(e) => e.stopPropagation()}>
@@ -123,26 +147,31 @@ export function ScreenMap() {
   ]
 
   return (
-    <section className="flex min-h-0 flex-col">
+    <section className="flex min-h-0 flex-col" aria-label="Mapa de telas">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h2 className="mr-2 text-lg font-semibold">Mapa de telas</h2>
-        <span className="text-xs text-white/40">Destino padrão:</span>
-        {options.map((o) => (
-          <button key={o.label + JSON.stringify(o.target)} className={`chip ${isDefault(o.target) ? 'on' : ''}`} onClick={() => setDefaultTarget(o.target)}>{o.label}</button>
-        ))}
-        <span className="ml-auto text-xs text-white/40">{liveCount} de {screens.length} saídas com conteúdo</span>
+        <span className="text-xs text-muted" id="default-target-label">Destino padrão</span>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="default-target-label">
+          {options.map((o) => (
+            <button key={o.label + JSON.stringify(o.target)} aria-pressed={isDefault(o.target)} className={`chip ${isDefault(o.target) ? 'on' : ''}`} onClick={() => setDefaultTarget(o.target)}>{o.label}</button>
+          ))}
+        </div>
+        <span className="ml-auto flex items-center gap-1.5 text-xs text-muted">
+          <span className={`h-2 w-2 rounded-full ${liveCount ? 'bg-live' : 'bg-line2'}`} aria-hidden />
+          <span className="tabular-nums">{liveCount} de {screens.length}</span> com conteúdo no ar
+        </span>
       </div>
 
       <div className="mb-3 flex flex-wrap gap-2">
-        <div className="w-56"><DropZone small label="Solte para TODAS as telas" target={{ type: 'all' }} /></div>
+        <div className="w-56"><DropZone small label="Solte para todas as telas" target={{ type: 'all' }} /></div>
         {groups.map((g) => <div key={g.id} className="w-56"><DropZone small label={`Grupo · ${g.name}`} target={{ type: 'group', groupId: g.id }} /></div>)}
-        <button className="btn ml-auto" onClick={() => clear({ type: 'all' })}><Eraser size={14} /> Limpar todas ({targetLabel(shared, { type: 'all' })})</button>
+        <button className="btn ml-auto" disabled={!liveCount} title="Shift+Esc" onClick={() => clear({ type: 'all' })}><Eraser size={14} /> Limpar todas</button>
       </div>
 
-      <div className="grid min-h-0 flex-1 auto-rows-min content-start gap-4 overflow-auto pr-1" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))' }}>
+      <div className="grid min-h-0 flex-1 auto-rows-min content-start gap-4 overflow-auto p-0.5 pr-1" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))' }}>
         {screens.map((s) => <ScreenCard key={s.id} screen={s} />)}
       </div>
-      <p className="mt-1 text-xs text-white/30">{resolveTarget(shared, defaultTarget).length} tela(s) no destino padrão</p>
+      <p className="mt-1.5 text-xs text-subtle">{resolveTarget(shared, defaultTarget).length} tela(s) no destino padrão ({targetLabel(shared, defaultTarget)})</p>
     </section>
   )
 }

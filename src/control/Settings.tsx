@@ -13,33 +13,33 @@ export function Settings({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title="Configurações" onClose={onClose} wide>
-      <div className="mb-4 flex gap-2">
-        <button className={`chip ${tab === 'screens' ? 'on' : ''}`} onClick={() => setTab('screens')}>Telas</button>
-        <button className={`chip ${tab === 'groups' ? 'on' : ''}`} onClick={() => setTab('groups')}>Grupos de telas</button>
+      <div role="tablist" aria-label="Seções de configuração" className="mb-5 flex gap-2">
+        <button role="tab" aria-selected={tab === 'screens'} className={`chip ${tab === 'screens' ? 'on' : ''}`} onClick={() => setTab('screens')}>Telas ({screens.length})</button>
+        <button role="tab" aria-selected={tab === 'groups'} className={`chip ${tab === 'groups' ? 'on' : ''}`} onClick={() => setTab('groups')}>Grupos de telas ({groups.length})</button>
       </div>
 
       {tab === 'screens' && (
         <div className="space-y-3">
           {screens.map((s) => (
-            <div key={s.id} className="rounded-xl border border-line bg-panel2 p-3">
+            <div key={s.id} className="rounded-xl border border-line bg-panel2 p-4">
               <div className="grid grid-cols-[1fr_1.4fr_auto] gap-2">
-                <input className="input" value={s.name} onChange={(e) => updateScreen(s.id, { name: e.target.value })} />
-                <input className="input" value={s.description} placeholder="Descrição (ex.: TV do palco)" onChange={(e) => updateScreen(s.id, { description: e.target.value })} />
-                <button className="btn btn-danger" onClick={() => removeScreen(s.id)}><Trash2 size={14} /></button>
+                <input className="input" aria-label="Nome da tela" maxLength={60} value={s.name} onChange={(e) => updateScreen(s.id, { name: e.target.value })} />
+                <input className="input" aria-label="Descrição da tela" maxLength={120} value={s.description} placeholder="Descrição (ex.: TV do palco)" onChange={(e) => updateScreen(s.id, { description: e.target.value })} />
+                <button className="btn btn-danger btn-icon" title={`Remover ${s.name}`} aria-label={`Remover ${s.name}`} onClick={() => removeScreen(s.id)}><Trash2 size={14} /></button>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-white/60">
-                <label className="flex items-center gap-1">Resolução
-                  <input className="input !w-20" type="number" value={s.width} onChange={(e) => updateScreen(s.id, { width: Number(e.target.value) })} />x
-                  <input className="input !w-20" type="number" value={s.height} onChange={(e) => updateScreen(s.id, { height: Number(e.target.value) })} />
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted">
+                <label className="flex items-center gap-1.5">Resolução
+                  <input className="input !w-20 tabular-nums" type="number" min={320} max={7680} aria-label="Largura em pixels" value={s.width} onChange={(e) => updateScreen(s.id, { width: Number(e.target.value) })} />×
+                  <input className="input !w-20 tabular-nums" type="number" min={240} max={4320} aria-label="Altura em pixels" value={s.height} onChange={(e) => updateScreen(s.id, { height: Number(e.target.value) })} />
                 </label>
-                <label className="flex items-center gap-1">Papel
+                <label className="flex items-center gap-1.5">Papel
                   <select className="input !w-auto" value={s.role} onChange={(e) => updateScreen(s.id, { role: e.target.value as 'projection' | 'stage' })}>
                     <option value="projection">Projeção</option>
                     <option value="stage">Retorno (palco)</option>
                   </select>
                 </label>
                 {isElectron && (
-                  <label className="flex items-center gap-1">Monitor
+                  <label className="flex items-center gap-1.5">Monitor
                     <select
                       className="input !w-auto"
                       value={s.displayId ?? ''}
@@ -55,27 +55,30 @@ export function Settings({ onClose }: { onClose: () => void }) {
                       <option value="">Janela flutuante</option>
                       {displays.map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.label} ({d.width}x{d.height}){d.primary ? ' · Principal' : ''}
+                          {d.label} ({d.width}×{d.height}){d.primary ? ' · Principal' : ''}
                         </option>
                       ))}
                     </select>
                   </label>
                 )}
-                <label className="flex items-center gap-1"><input type="checkbox" checked={s.enabled} onChange={(e) => updateScreen(s.id, { enabled: e.target.checked })} /> Ativa</label>
+                <label className="flex cursor-pointer items-center gap-1.5"><input type="checkbox" checked={s.enabled} onChange={(e) => updateScreen(s.id, { enabled: e.target.checked })} /> Ativa</label>
               </div>
-              <div className="mt-3">
-                <div className="mb-1 text-xs text-white/50">Fundo de espera</div>
+              <div className="mt-3.5">
+                <div className="mb-1.5 text-xs text-muted">Fundo de espera</div>
                 <div className="flex flex-wrap gap-2">
-                  {BACKGROUND_PRESETS.map((p) => (
-                    <button key={p.name} title={p.name} onClick={() => setBackground(s.id, p.bg)}
-                      className={`h-9 w-16 rounded-md border ${s.background.value === p.bg.value ? 'border-accent ring-1 ring-accent' : 'border-line'}`}
-                      style={p.bg.type === 'logo' ? { background: 'center / cover url(./logo.png)' } : { background: p.bg.value }} />
-                  ))}
+                  {BACKGROUND_PRESETS.map((p) => {
+                    const active = s.background.value === p.bg.value
+                    return (
+                      <button key={p.name} title={p.name} aria-label={p.name} aria-pressed={active} onClick={() => setBackground(s.id, p.bg)}
+                        className={`h-9 w-16 cursor-pointer rounded-md border transition-colors ${active ? 'border-accent2 ring-1 ring-accent2' : 'border-line2 hover:border-accent2'}`}
+                        style={p.bg.type === 'logo' ? { background: 'center / cover url(./logo.png)' } : { background: p.bg.value }} />
+                    )
+                  })}
                 </div>
               </div>
             </div>
           ))}
-          <div className="flex gap-2">
+          <div className="flex gap-2 pt-1">
             <button className="btn flex-1" onClick={addScreen}><Plus size={14} /> Adicionar tela</button>
             {isElectron && (
               <button className="btn btn-primary" onClick={() => void detectScreens()}>
@@ -84,7 +87,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
             )}
           </div>
           {!isElectron && (
-            <p className="text-xs text-white/35">No app desktop (Electron), as telas são detectadas automaticamente a partir dos monitores/projetores conectados.</p>
+            <p className="text-xs text-subtle">No app desktop (Electron), as telas são detectadas automaticamente a partir dos monitores/projetores conectados.</p>
           )}
         </div>
       )}
@@ -92,14 +95,14 @@ export function Settings({ onClose }: { onClose: () => void }) {
       {tab === 'groups' && (
         <div className="space-y-3">
           {groups.map((g) => (
-            <div key={g.id} className="rounded-xl border border-line bg-panel2 p-3">
+            <div key={g.id} className="rounded-xl border border-line bg-panel2 p-4">
               <div className="flex gap-2">
-                <input className="input" value={g.name} onChange={(e) => saveGroup({ ...g, name: e.target.value })} />
-                <button className="btn btn-danger" onClick={() => removeGroup(g.id)}><Trash2 size={14} /></button>
+                <input className="input" aria-label="Nome do grupo" maxLength={60} value={g.name} onChange={(e) => saveGroup({ ...g, name: e.target.value })} />
+                <button className="btn btn-danger btn-icon" title={`Remover grupo ${g.name}`} aria-label={`Remover grupo ${g.name}`} onClick={() => removeGroup(g.id)}><Trash2 size={14} /></button>
               </div>
-              <div className="mt-2 flex flex-wrap gap-3 text-sm">
+              <div className="mt-3 flex flex-wrap gap-4 text-sm text-fg">
                 {screens.filter((s) => s.role === 'projection').map((s) => (
-                  <label key={s.id} className="flex items-center gap-1.5">
+                  <label key={s.id} className="flex cursor-pointer items-center gap-1.5">
                     <input type="checkbox" checked={g.screenIds.includes(s.id)}
                       onChange={(e) => saveGroup({ ...g, screenIds: e.target.checked ? [...g.screenIds, s.id] : g.screenIds.filter((x) => x !== s.id) })} />
                     {s.name}
@@ -108,6 +111,9 @@ export function Settings({ onClose }: { onClose: () => void }) {
               </div>
             </div>
           ))}
+          {groups.length === 0 && (
+            <p className="py-6 text-center text-sm text-muted">Nenhum grupo criado ainda. Agrupe telas para enviar conteúdo para várias de uma vez.</p>
+          )}
           <button className="btn w-full" onClick={() => saveGroup({ id: `g-${Math.random().toString(36).slice(2, 7)}`, name: 'Novo grupo', screenIds: [] })}><Plus size={14} /> Novo grupo</button>
         </div>
       )}

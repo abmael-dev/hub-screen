@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, FolderOpen, LogOut, Monitor, MonitorPlay, Settings as Cog, X } from 'lucide-react'
+import { ExternalLink, FolderOpen, LogOut, Monitor, MonitorOff, MonitorPlay, Pencil, Settings as Cog } from 'lucide-react'
 import { useHub, initControl, isElectron } from '@/store/hub'
 import { Library } from './Library'
 import { ScreenMap } from './ScreenMap'
@@ -58,7 +58,7 @@ export function App() {
   const [projects, setProjects] = useState<ProjectEntry[]>(loadProjects)
   const [settings, setSettings] = useState(false)
 
-  useShortcuts(view === 'workspace')
+  useShortcuts(view === 'workspace' && !settings)
   useEffect(() => initControl(), [])
 
   const saveProjects = (next: ProjectEntry[]) => {
@@ -123,23 +123,41 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col gap-3 p-3">
-      <header className="flex items-center gap-4 px-1">
-        <span className="text-lg font-semibold tracking-tight">Hub Screen</span>
-        <span className="text-sm text-white/45">Projeto: </span>
-        <input className="-ml-3 w-72 rounded bg-transparent px-1 text-sm font-semibold outline-none focus:bg-panel"
-          value={projectName} onChange={(e) => useHub.getState().setProjectName(e.target.value)} />
+      <header className="flex items-center gap-3 px-1">
+        <img src="./logo.png" alt="" className="h-7 w-7 rounded-md object-cover" />
+        <span className="text-base font-semibold tracking-tight">Hub Screen</span>
+        <span className="h-5 w-px bg-line2" aria-hidden />
+        <label className="group flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 transition-colors focus-within:bg-panel hover:bg-panel">
+          <span className="text-sm text-muted">Projeto</span>
+          <input
+            className="w-64 min-w-0 bg-transparent text-sm font-semibold outline-none"
+            aria-label="Nome do projeto"
+            maxLength={120}
+            value={projectName}
+            onChange={(e) => useHub.getState().setProjectName(e.target.value)}
+          />
+          <Pencil size={13} className="reveal shrink-0 text-subtle" aria-hidden />
+        </label>
+
         <div className="ml-auto flex items-center gap-2">
-          <button className="btn" onClick={() => setView('projects')}><FolderOpen size={14} /> Projetos</button>
-          <button className="btn" onClick={() => setView('screens')}><Monitor size={14} /> Detectar telas</button>
-          <button className={`btn ${outputsOpen ? 'btn-primary' : ''}`} onClick={toggleOutputs}>
-            {isElectron ? <MonitorPlay size={14} /> : <ExternalLink size={14} />}
+          <button className="btn btn-ghost" onClick={() => setView('projects')}><FolderOpen size={14} /> Projetos</button>
+          <button className="btn btn-ghost" onClick={() => setView('screens')}><Monitor size={14} /> Detectar telas</button>
+          <button className="btn btn-ghost" onClick={() => setSettings(true)}><Cog size={14} /> Configurações</button>
+          <span className="mx-1 h-5 w-px bg-line2" aria-hidden />
+          <button className={`btn ${outputsOpen ? 'btn-primary' : ''}`} onClick={toggleOutputs} aria-pressed={outputsOpen}>
+            {outputsOpen && <span className="h-2 w-2 rounded-full bg-live" aria-hidden />}
+            {!outputsOpen && (isElectron ? <MonitorPlay size={14} /> : <ExternalLink size={14} />)}
             {isElectron ? (outputsOpen ? 'Fechar saídas' : 'Projetar saídas') : 'Abrir saídas'}
           </button>
-          <button className="btn" onClick={() => setSettings(true)}><Cog size={14} /> Configurações</button>
-          <button className={`btn btn-danger ${globalBlackout ? 'on' : ''}`} onClick={() => useHub.getState().setGlobalBlackout(!globalBlackout)}>
-            <X size={14} /> Tela preta geral
+          <button
+            className={`btn btn-danger ${globalBlackout ? 'on' : ''}`}
+            aria-pressed={globalBlackout}
+            title="Tela preta em todas as saídas (Shift+B)"
+            onClick={() => useHub.getState().setGlobalBlackout(!globalBlackout)}
+          >
+            <MonitorOff size={14} /> {globalBlackout ? 'Tela preta ativa' : 'Tela preta geral'}
           </button>
-          <button className="btn" title={`Sair (${user.name})`} onClick={handleLogout}><LogOut size={14} /></button>
+          <button className="btn btn-ghost btn-icon" title={`Sair (${user.name})`} aria-label={`Sair (${user.name})`} onClick={handleLogout}><LogOut size={15} /></button>
         </div>
       </header>
 

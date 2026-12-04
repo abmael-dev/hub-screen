@@ -43,17 +43,21 @@ export function Welcome({ onContinue }: Props) {
     <div className="grid h-full w-full place-items-center overflow-auto bg-bg p-6">
       <div className="grid w-full max-w-5xl gap-5 md:grid-cols-[1fr_1.2fr]">
         {/* Card esquerdo: Bem-vindo + Detectar telas + Dicas */}
-        <section className="panel flex flex-col justify-between p-6">
+        <section className="panel flex flex-col justify-between p-6" aria-label="Configuração inicial">
           <div>
-            <div className="mb-5">
-              <h1 className="text-xl font-bold leading-tight">Bem-vindo ao Hub Screen</h1>
-              <p className="mt-1 text-xs text-white/50">Conecte seus projetores e gerencie suas apresentações</p>
+            <div className="mb-5 flex items-center gap-3">
+              <img src="./logo.png" alt="" className="h-10 w-10 rounded-lg object-cover ring-1 ring-white/10" />
+              <div>
+                <h1 className="text-xl font-bold leading-tight">Configurar telas</h1>
+                <p className="mt-0.5 text-xs text-muted">Conecte seus projetores e gerencie suas saídas</p>
+              </div>
             </div>
 
             <label className="mb-4 block">
-              <span className="mb-1 block text-xs text-white/50">Nome do evento / apresentação</span>
+              <span className="label">Nome do evento / apresentação</span>
               <input
                 className="input"
+                maxLength={120}
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
                 placeholder="Ex.: Formatura de Engenharia 2026"
@@ -70,31 +74,31 @@ export function Welcome({ onContinue }: Props) {
             </button>
 
             {lastScan && (
-              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-live">
-                <CheckCircle2 size={13} /> {lastScan}
+              <p role="status" aria-live="polite" className="mt-2.5 flex items-center justify-center gap-1.5 text-xs text-live">
+                <CheckCircle2 size={13} aria-hidden /> {lastScan}
               </p>
             )}
           </div>
 
           <div className="mt-6 rounded-xl border border-line bg-panel2 p-4">
-            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-white/70">
-              <Info size={14} className="text-accent2" /> Dicas de uso
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-fg">
+              <Info size={14} className="text-accent2" aria-hidden /> Dicas de uso
             </div>
-            <ul className="space-y-1.5 text-xs text-white/60">
-              <li>• Conecte os cabos HDMI antes de abrir o aplicativo</li>
-              <li>• Use <kbd>Esc</kbd> para limpar (voltar ao fundo) ou <kbd>B</kbd> para tela preta</li>
-              <li>• Arraste slides, vídeos ou textos para escolher qual tela exibe cada conteúdo</li>
+            <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-muted">
+              <li>Conecte os cabos HDMI antes de abrir o aplicativo</li>
+              <li>Use <kbd>Esc</kbd> para limpar (voltar ao fundo) ou <kbd>B</kbd> para tela preta</li>
+              <li>Arraste slides, vídeos ou textos para escolher qual tela exibe cada conteúdo</li>
             </ul>
           </div>
         </section>
 
         {/* Card direito: Telas detectadas */}
-        <section className="panel flex flex-col p-6">
+        <section className="panel flex flex-col p-6" aria-label="Telas detectadas">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-semibold">Telas detectadas</h2>
-              <p className="text-xs text-white/45">
-                {connectedCount} de {screens.length} {screens.length === 1 ? 'tela pronta' : 'telas prontas'}
+              <p className="text-xs text-muted">
+                <span className="tabular-nums">{connectedCount} de {screens.length}</span> {screens.length === 1 ? 'tela pronta' : 'telas prontas'}
                 {isElectron ? ` · ${displays.length} monitor(es) no sistema` : ''}
               </p>
             </div>
@@ -109,36 +113,37 @@ export function Welcome({ onContinue }: Props) {
               return (
                 <div
                   key={s.id}
-                  className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 transition ${
+                  className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors ${
                     st.connected ? 'border-line bg-panel2' : 'border-line/60 bg-bg/60 opacity-65'
                   }`}
                 >
                   <div
                     className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${
-                      st.connected ? 'bg-accent/20 text-accent2' : 'bg-white/5 text-white/35'
+                      st.connected ? 'bg-accent/20 text-accent2' : 'bg-white/5 text-subtle'
                     }`}
                   >
-                    {st.connected ? <Monitor size={18} /> : <MonitorOff size={18} />}
+                    {st.connected ? <Monitor size={18} aria-hidden /> : <MonitorOff size={18} aria-hidden />}
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate text-sm font-semibold">
-                        {s.name} — {st.connected ? `${s.width}x${s.height}` : 'Desconectada'}
+                        {s.name} — <span className="tabular-nums">{st.connected ? `${s.width}×${s.height}` : 'Desconectada'}</span>
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          st.connected ? 'bg-live/20 text-live' : 'bg-white/10 text-white/50'
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                          st.connected ? 'bg-live/15 text-live' : 'bg-white/10 text-muted'
                         }`}
                       >
                         {st.label}
                       </span>
                     </div>
-                    <div className="truncate text-xs text-white/45">{s.description}</div>
+                    <div className="truncate text-xs text-muted">{s.description}</div>
                   </div>
 
                   {isElectron && (
                     <select
+                      aria-label={`Monitor físico para ${s.name}`}
                       className="input !w-auto !py-1 text-xs"
                       value={s.displayId ?? ''}
                       onChange={(e) => {
@@ -154,13 +159,13 @@ export function Welcome({ onContinue }: Props) {
                       <option value="">Janela flutuante</option>
                       {displays.map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.label} ({d.width}x{d.height}){d.primary ? ' · Principal' : ''}
+                          {d.label} ({d.width}×{d.height}){d.primary ? ' · Principal' : ''}
                         </option>
                       ))}
                     </select>
                   )}
 
-                  <label className="flex cursor-pointer items-center gap-1.5 text-xs text-white/60">
+                  <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
                     <input
                       type="checkbox"
                       checked={s.enabled}
