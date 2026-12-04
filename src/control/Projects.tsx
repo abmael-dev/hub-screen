@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Briefcase, Clock, FilePlus2, FolderOpen, GraduationCap, Heart, LogOut, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowRight, Briefcase, CalendarRange, Clock, FilePlus2, FolderKanban, GraduationCap, Heart, LogOut, Trash2 } from 'lucide-react'
 import type { UserSession } from './Login'
 
 export interface ProjectEntry {
@@ -12,7 +12,7 @@ export interface ProjectEntry {
 const TEMPLATES = [
   { id: 'formatura', label: 'Formatura', desc: 'Abertura, vídeos, juramento e homenagens', icon: GraduationCap },
   { id: 'corporativo', label: 'Corporativo', desc: 'Palestras, painéis e avisos', icon: Briefcase },
-  { id: 'evento', label: 'Evento / Culto', desc: 'Slides, letras, vídeos e roteiro', icon: Sparkles },
+  { id: 'evento', label: 'Evento / Culto', desc: 'Slides, letras, vídeos e roteiro', icon: CalendarRange },
   { id: 'casamento', label: 'Casamento', desc: 'Fotos, retrospectiva e fundo de espera', icon: Heart },
   { id: 'branco', label: 'Em branco', desc: 'Começar do zero', icon: FilePlus2 }
 ] as const
@@ -85,7 +85,7 @@ export function Projects({ user, projects, onCreate, onOpen, onDelete, onLogout 
                           active ? 'border-accent bg-accent/15 text-white' : 'border-line bg-panel2 text-fg hover:border-line2 hover:bg-panel3'
                         }`}
                       >
-                        <Icon size={16} className={active ? 'text-accent2' : 'text-muted'} aria-hidden />
+                        <Icon size={17} strokeWidth={1.75} className={active ? 'text-accent2' : 'text-muted'} aria-hidden />
                         <div className="mt-2 text-xs font-semibold">{t.label}</div>
                         <div className="mt-0.5 text-[11px] leading-snug text-muted">{t.desc}</div>
                       </button>
@@ -118,7 +118,7 @@ export function Projects({ user, projects, onCreate, onOpen, onDelete, onLogout 
                   className="group flex cursor-pointer items-center gap-3 rounded-xl border border-transparent bg-panel2 p-3 outline-none transition-colors hover:border-accent/60 hover:bg-panel3 focus-visible:border-accent2"
                 >
                   <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent2">
-                    <FolderOpen size={16} aria-hidden />
+                    <FolderKanban size={16} strokeWidth={1.75} aria-hidden />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{p.name}</div>

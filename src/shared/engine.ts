@@ -22,6 +22,7 @@ export type Command =
   | { type: 'setGlobalBlackout'; on: boolean }
   | { type: 'step'; screenId: string; delta: number }
   | { type: 'togglePlay'; screenId: string }
+  | { type: 'toggleLoop'; mediaId: string }
   | { type: 'seek'; screenId: string; sec: number }
   | { type: 'setBackground'; screenId: string; bg: IdleBackground }
   | { type: 'updateScreen'; id: string; patch: Partial<ScreenConfig> }
@@ -134,8 +135,29 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
       const m = s.library.find((x) => x.id === cur?.mediaId)
       const len = m?.pages?.length ?? m?.texts?.length ?? 0
       if (!cur || len < 2) return s
-      const index = Math.min(len - 1, Math.max(0, cur.index + c.delta))
+      const index = m?.loop
+        ? (cur.index + c.delta + len) % len
+        : Math.min(len - 1, Math.max(0, cur.index + c.delta))
       return { ...s, live: { ...s.live, [c.screenId]: { ...cur, index } } }
+    }
+
+    case 'toggleLoop': {
+      const m = s.library.find((x) => x.id === c.mediaId)
+      if (!m) return s
+      const nextLoop = !m.loop
+      const library = s.library.map((x) => (x.id === c.mediaId ? { ...x, loop: nextLoop } : x))
+      // Se ligou loop num vídeo que já tinha passado do fim, reinicia o relógio
+      const live = { ...s.live }
+      if (nextLoop && m.kind === 'video' && m.durationSec) {
+        for (const [id, l] of Object.entries(live)) {
+          if (l.mediaId !== c.mediaId) continue
+          const pos = l.playing ? (now - l.startedAt) / 1000 : l.pausedAt
+          if (pos >= m.durationSec) {
+            live[id] = { ...l, startedAt: now, pausedAt: 0, playing: true }
+          }
+        }
+      }
+      return { ...s, library, live }
     }
 
     case 'togglePlay': {

@@ -25,6 +25,7 @@ interface Actions {
   setGlobalBlackout(on: boolean): void
   step(screenId: string, delta: number): void
   togglePlay(screenId: string): void
+  toggleLoop(mediaId: string): void
   seek(screenId: string, sec: number): void
   setBackground(screenId: string, bg: IdleBackground): void
   setBackgroundFile(screenId: string, file: File): Promise<void>
@@ -108,6 +109,7 @@ export const useHub = create<HubStore>()((_set, get) => ({
   setGlobalBlackout: (on) => dispatch({ type: 'setGlobalBlackout', on }),
   step: (screenId, delta) => dispatch({ type: 'step', screenId, delta }),
   togglePlay: (screenId) => dispatch({ type: 'togglePlay', screenId }),
+  toggleLoop: (mediaId) => dispatch({ type: 'toggleLoop', mediaId }),
   seek: (screenId, sec) => dispatch({ type: 'seek', screenId, sec }),
   setBackground: (screenId, bg) => dispatch({ type: 'setBackground', screenId, bg }),
   async setBackgroundFile(screenId, file) {

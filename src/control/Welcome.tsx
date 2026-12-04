@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, CheckCircle2, Info, Monitor, MonitorOff, RefreshCw, Sparkles } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Info, Monitor, MonitorOff, Plus, RefreshCw } from 'lucide-react'
 import { isElectron, useHub } from '@/store/hub'
 import type { ScreenConfig } from '@/shared/types'
 
@@ -180,7 +180,7 @@ export function Welcome({ onContinue }: Props) {
 
           <div className="mt-5 flex items-center justify-between gap-3 border-t border-line pt-4">
             <button className="btn" onClick={addScreen}>
-              <Sparkles size={14} /> Adicionar tela
+              <Plus size={14} strokeWidth={1.75} /> Adicionar tela
             </button>
             <button className="btn btn-primary !px-5 !py-2.5 text-sm" onClick={onContinue}>
               Abrir apresentação <ArrowRight size={15} />

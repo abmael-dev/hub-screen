@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Eraser, ExternalLink, ImageIcon, ChevronLeft, ChevronRight, MonitorOff, Download, Play } from 'lucide-react'
+import { Eraser, ExternalLink, FileText, Film, ImageIcon, ChevronLeft, ChevronRight, MonitorOff, MonitorUp, Palette, Presentation, Repeat } from 'lucide-react'
 import type { ScreenConfig, ScreenTarget } from '@/shared/types'
 import { BACKGROUND_PRESETS } from '@/shared/seed'
 import { resolveTarget, targetLabel, useHub } from '@/store/hub'
@@ -26,7 +26,7 @@ function DropZone({ label, target, small }: { label: string; target: ScreenTarge
       }}
       className={`flex items-center justify-center gap-2 rounded-lg border border-dashed text-xs transition-colors ${small ? 'px-3 py-1.5' : 'py-2.5'} ${over ? 'border-accent2 bg-accent/20 text-white' : 'border-line2 text-subtle'}`}
     >
-      <Download size={13} aria-hidden /> {label}
+      <MonitorUp size={13} strokeWidth={1.75} aria-hidden /> {label}
     </div>
   )
 }
@@ -35,7 +35,7 @@ function BackgroundMenu({ screen }: { screen: ScreenConfig }) {
   const setBackground = useHub((s) => s.setBackground)
   const setBackgroundFile = useHub((s) => s.setBackgroundFile)
   return (
-    <Popover align="left" trigger={(t) => <button className="btn flex-1" onClick={t} aria-haspopup="menu" title="Fundo de espera desta tela"><ImageIcon size={14} /> Fundo</button>}>
+    <Popover align="left" trigger={(t) => <button className="btn flex-1" onClick={t} aria-haspopup="menu" title="Fundo de espera desta tela"><Palette size={14} strokeWidth={1.75} /> Fundo</button>}>
       {(close) => (
         <div className="w-60 p-1">
           <div className="menu-label !px-1">Fundo de espera · {screen.name}</div>
@@ -113,13 +113,22 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
       </div>
       <div className="mt-1 flex h-4 items-center gap-1.5 text-xs">
         {media
-          ? <><Play size={11} className="shrink-0 fill-current text-accent2" aria-hidden /><span className="truncate text-accent2">{media.title}</span></>
+          ? (() => {
+              const KindIcon = media.kind === 'video' ? Film : media.kind === 'image' ? ImageIcon : media.kind === 'slide' ? Presentation : FileText
+              return (
+                <>
+                  <KindIcon size={12} strokeWidth={1.75} className="shrink-0 text-accent2" aria-hidden />
+                  <span className="truncate text-accent2">{media.title}</span>
+                  {media.loop && <Repeat size={11} strokeWidth={2} className="shrink-0 text-accent2/80" aria-label="Em repetição" />}
+                </>
+              )
+            })()
           : <span className="text-subtle">Sem conteúdo no ar</span>}
       </div>
 
       <div className="mt-3 flex gap-2" onClick={(e) => e.stopPropagation()}>
-        <button className={`btn btn-danger flex-1 ${live?.blackout ? 'on' : ''}`} aria-pressed={!!live?.blackout} title="Tela preta (B)" onClick={() => toggleBlackout(screen.id)}><MonitorOff size={14} /> Tela preta</button>
-        <button className="btn flex-1" title="Voltar ao fundo de espera (Esc)" disabled={!media} onClick={() => clear({ type: 'screen', screenId: screen.id })}><Eraser size={14} /> Limpar</button>
+        <button className={`btn btn-danger flex-1 ${live?.blackout ? 'on' : ''}`} aria-pressed={!!live?.blackout} title="Tela preta (B)" onClick={() => toggleBlackout(screen.id)}><MonitorOff size={14} strokeWidth={1.75} /> Tela preta</button>
+        <button className="btn flex-1" title="Voltar ao fundo de espera (Esc)" disabled={!media} onClick={() => clear({ type: 'screen', screenId: screen.id })}><Eraser size={14} strokeWidth={1.75} /> Limpar</button>
         <BackgroundMenu screen={screen} />
       </div>
       <div className="mt-2.5" onClick={(e) => e.stopPropagation()}>

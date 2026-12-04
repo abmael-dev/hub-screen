@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, FolderOpen, LogOut, Monitor, MonitorOff, MonitorPlay, Pencil, Settings as Cog } from 'lucide-react'
+import { ExternalLink, FolderKanban, LogOut, MonitorCheck, MonitorOff, MonitorPlay, Pencil, SlidersHorizontal } from 'lucide-react'
 import { useHub, initControl, isElectron } from '@/store/hub'
 import { Library } from './Library'
 import { ScreenMap } from './ScreenMap'
@@ -39,6 +39,10 @@ function useShortcuts(enabled: boolean) {
       else if (e.key === 'ArrowLeft') s.step(sid, -1)
       else if (e.key === 'ArrowDown') s.nextRundown()
       else if (e.key === 'ArrowUp') s.prevRundown()
+      else if (e.key.toLowerCase() === 'r') {
+        const mid = s.live[sid]?.mediaId
+        if (mid) s.toggleLoop(mid)
+      }
       else if (e.key.toLowerCase() === 'b') e.shiftKey ? s.setGlobalBlackout(!s.globalBlackout) : s.toggleBlackout(sid)
       else if (e.key === 'Escape') s.clear(e.shiftKey ? { type: 'all' } : { type: 'screen', screenId: sid })
     }
@@ -140,13 +144,13 @@ export function App() {
         </label>
 
         <div className="ml-auto flex items-center gap-2">
-          <button className="btn btn-ghost" onClick={() => setView('projects')}><FolderOpen size={14} /> Projetos</button>
-          <button className="btn btn-ghost" onClick={() => setView('screens')}><Monitor size={14} /> Detectar telas</button>
-          <button className="btn btn-ghost" onClick={() => setSettings(true)}><Cog size={14} /> Configurações</button>
+          <button className="btn btn-ghost" onClick={() => setView('projects')}><FolderKanban size={15} strokeWidth={1.75} /> Projetos</button>
+          <button className="btn btn-ghost" onClick={() => setView('screens')}><MonitorCheck size={15} strokeWidth={1.75} /> Detectar telas</button>
+          <button className="btn btn-ghost" onClick={() => setSettings(true)}><SlidersHorizontal size={15} strokeWidth={1.75} /> Configurações</button>
           <span className="mx-1 h-5 w-px bg-line2" aria-hidden />
           <button className={`btn ${outputsOpen ? 'btn-primary' : ''}`} onClick={toggleOutputs} aria-pressed={outputsOpen}>
             {outputsOpen && <span className="h-2 w-2 rounded-full bg-live" aria-hidden />}
-            {!outputsOpen && (isElectron ? <MonitorPlay size={14} /> : <ExternalLink size={14} />)}
+            {!outputsOpen && (isElectron ? <MonitorPlay size={15} strokeWidth={1.75} /> : <ExternalLink size={15} strokeWidth={1.75} />)}
             {isElectron ? (outputsOpen ? 'Fechar saídas' : 'Projetar saídas') : 'Abrir saídas'}
           </button>
           <button
@@ -155,9 +159,9 @@ export function App() {
             title="Tela preta em todas as saídas (Shift+B)"
             onClick={() => useHub.getState().setGlobalBlackout(!globalBlackout)}
           >
-            <MonitorOff size={14} /> {globalBlackout ? 'Tela preta ativa' : 'Tela preta geral'}
+            <MonitorOff size={15} strokeWidth={1.75} /> {globalBlackout ? 'Tela preta ativa' : 'Tela preta geral'}
           </button>
-          <button className="btn btn-ghost btn-icon" title={`Sair (${user.name})`} aria-label={`Sair (${user.name})`} onClick={handleLogout}><LogOut size={15} /></button>
+          <button className="btn btn-ghost btn-icon" title={`Sair (${user.name})`} aria-label={`Sair (${user.name})`} onClick={handleLogout}><LogOut size={15} strokeWidth={1.75} /></button>
         </div>
       </header>
 

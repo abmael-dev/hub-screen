@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Layers, Monitor, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { BACKGROUND_PRESETS } from '@/shared/seed'
 import { isElectron, useHub } from '@/store/hub'
 import { Modal } from '@/components/ui'
@@ -14,8 +14,12 @@ export function Settings({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Configurações" onClose={onClose} wide>
       <div role="tablist" aria-label="Seções de configuração" className="mb-5 flex gap-2">
-        <button role="tab" aria-selected={tab === 'screens'} className={`chip ${tab === 'screens' ? 'on' : ''}`} onClick={() => setTab('screens')}>Telas ({screens.length})</button>
-        <button role="tab" aria-selected={tab === 'groups'} className={`chip ${tab === 'groups' ? 'on' : ''}`} onClick={() => setTab('groups')}>Grupos de telas ({groups.length})</button>
+        <button role="tab" aria-selected={tab === 'screens'} className={`chip inline-flex items-center gap-1.5 ${tab === 'screens' ? 'on' : ''}`} onClick={() => setTab('screens')}>
+          <Monitor size={13} strokeWidth={1.75} aria-hidden /> Telas ({screens.length})
+        </button>
+        <button role="tab" aria-selected={tab === 'groups'} className={`chip inline-flex items-center gap-1.5 ${tab === 'groups' ? 'on' : ''}`} onClick={() => setTab('groups')}>
+          <Layers size={13} strokeWidth={1.75} aria-hidden /> Grupos de telas ({groups.length})
+        </button>
       </div>
 
       {tab === 'screens' && (

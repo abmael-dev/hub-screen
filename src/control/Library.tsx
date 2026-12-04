@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { FileText, Film, GripVertical, Image as ImageIcon, ListPlus, Plus, Presentation, Search, Send, Type, Upload } from 'lucide-react'
+import { FileText, Film, GripVertical, Image as ImageIcon, ListPlus, Plus, Presentation, Repeat, Search, SendHorizontal, Type, Upload } from 'lucide-react'
 import type { MediaItem, MediaKind, ScreenTarget } from '@/shared/types'
 import { isElectron, kindLabel, targetLabel, useHub } from '@/store/hub'
 import { Modal, Popover } from '@/components/ui'
@@ -8,7 +8,7 @@ const TABS: { kind: MediaKind; label: string; icon: typeof Film }[] = [
   { kind: 'slide', label: 'Slides', icon: Presentation },
   { kind: 'video', label: 'Vídeos', icon: Film },
   { kind: 'image', label: 'Imagens', icon: ImageIcon },
-  { kind: 'text', label: 'Textos', icon: Type }
+  { kind: 'text', label: 'Textos', icon: FileText }
 ]
 
 function SendMenu({ media, close }: { media: MediaItem; close: () => void }) {
@@ -57,6 +57,7 @@ function NewTextModal({ onClose }: { onClose: () => void }) {
 export function Library() {
   const library = useHub((s) => s.library)
   const send = useHub((s) => s.send)
+  const toggleLoop = useHub((s) => s.toggleLoop)
   const addToRundown = useHub((s) => s.addToRundown)
   const importFiles = useHub((s) => s.importFiles)
   const importDialog = useHub((s) => s.importDialog)
@@ -89,18 +90,25 @@ export function Library() {
       </div>
 
       <div role="tablist" aria-label="Tipo de mídia" className="mb-3 grid grid-cols-4 gap-1 rounded-xl bg-bg p-1">
-        {TABS.map((t) => (
-          <button
-            key={t.kind}
-            role="tab"
-            aria-selected={tab === t.kind}
-            onClick={() => setTab(t.kind)}
-            className={`flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-xs transition-colors ${tab === t.kind ? 'bg-accent font-semibold text-white' : 'text-muted hover:bg-panel2 hover:text-white'}`}
-          >
-            {t.label}
-            <span className={`tabular-nums ${tab === t.kind ? 'text-white/75' : 'text-subtle'}`}>{countOf(t.kind)}</span>
-          </button>
-        ))}
+        {TABS.map((t) => {
+          const TabIcon = t.icon
+          const active = tab === t.kind
+          return (
+            <button
+              key={t.kind}
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.kind)}
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] transition-colors ${active ? 'bg-accent font-semibold text-white' : 'text-muted hover:bg-panel2 hover:text-white'}`}
+            >
+              <span className="flex items-center gap-1">
+                <TabIcon size={13} strokeWidth={1.75} aria-hidden />
+                <span className={`tabular-nums ${active ? 'text-white/80' : 'text-subtle'}`}>{countOf(t.kind)}</span>
+              </span>
+              <span>{t.label}</span>
+            </button>
+          )
+        })}
       </div>
 
       <div className="relative mb-3">
@@ -124,16 +132,33 @@ export function Library() {
             <Thumb m={m} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{m.title}</div>
-              <div className="text-xs text-muted">
-                {kindLabel(m.kind)}
-                {m.pages ? ` · ${m.pages.length} pág.` : ''}{m.texts ? ` · ${m.texts.length} slide(s)` : ''}
-                {m.durationSec ? ` · ${Math.floor(m.durationSec / 60)}:${String(Math.round(m.durationSec % 60)).padStart(2, '0')}` : ''}
-                {m.loop ? ' · loop' : ''}
+              <div className="flex items-center gap-1 text-xs text-muted">
+                <span>
+                  {kindLabel(m.kind)}
+                  {m.pages ? ` · ${m.pages.length} pág.` : ''}{m.texts ? ` · ${m.texts.length} slide(s)` : ''}
+                  {m.durationSec ? ` · ${Math.floor(m.durationSec / 60)}:${String(Math.round(m.durationSec % 60)).padStart(2, '0')}` : ''}
+                </span>
+                {m.loop && (
+                  <span className="inline-flex items-center gap-0.5 rounded bg-accent/15 px-1 py-0.2 text-[10px] font-medium text-accent2" title="Repetição ativada">
+                    <Repeat size={10} strokeWidth={2} aria-hidden /> loop
+                  </span>
+                )}
               </div>
             </div>
             <div className="reveal absolute inset-y-0 right-0 flex items-center gap-1 rounded-r-xl bg-gradient-to-l from-panel2 from-70% to-transparent pl-8 pr-2">
-              <button className="btn btn-icon bg-panel3" title="Adicionar ao roteiro" aria-label={`Adicionar ${m.title} ao roteiro`} onClick={() => addToRundown(m.id)}><ListPlus size={14} /></button>
-              <Popover trigger={(t) => <button className="btn btn-icon bg-panel3" title="Enviar para…" aria-label={`Enviar ${m.title} para…`} aria-haspopup="menu" onClick={t}><Send size={14} /></button>}>
+              {m.kind !== 'image' && (
+                <button
+                  className={`btn btn-icon ${m.loop ? '!border-accent/50 !bg-accent/25 !text-accent2' : 'bg-panel3'}`}
+                  aria-pressed={!!m.loop}
+                  title={m.loop ? 'Desativar repetição' : 'Repetir em loop'}
+                  aria-label={`${m.loop ? 'Desativar' : 'Ativar'} repetição de ${m.title}`}
+                  onClick={(e) => { e.stopPropagation(); toggleLoop(m.id) }}
+                >
+                  <Repeat size={14} strokeWidth={1.75} />
+                </button>
+              )}
+              <button className="btn btn-icon bg-panel3" title="Adicionar ao roteiro" aria-label={`Adicionar ${m.title} ao roteiro`} onClick={() => addToRundown(m.id)}><ListPlus size={14} strokeWidth={1.75} /></button>
+              <Popover trigger={(t) => <button className="btn btn-icon bg-panel3" title="Enviar para…" aria-label={`Enviar ${m.title} para…`} aria-haspopup="menu" onClick={t}><SendHorizontal size={14} strokeWidth={1.75} /></button>}>
                 {(close) => <SendMenu media={m} close={close} />}
               </Popover>
             </div>

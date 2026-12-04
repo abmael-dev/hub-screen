@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Lock, Mail, User } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, Lock, Mail, User } from 'lucide-react'
 
 export interface UserSession {
   name: string
@@ -15,6 +15,7 @@ export function Login({ onLogin }: Props) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPwd, setShowPwd] = useState(false)
   const [error, setError] = useState('')
 
   const submit = (e: React.FormEvent) => {
@@ -89,10 +90,10 @@ export function Login({ onLogin }: Props) {
           <label className="block">
             <span className="label">Senha</span>
             <div className="relative">
-              <Lock size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle" aria-hidden />
+              <Lock size={15} strokeWidth={1.75} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle" aria-hidden />
               <input
-                className="input pl-10"
-                type="password"
+                className="input pl-10 pr-10"
+                type={showPwd ? 'text' : 'password'}
                 maxLength={128}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 aria-invalid={error.includes('senha') || undefined}
@@ -100,6 +101,14 @@ export function Login({ onLogin }: Props) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              <button
+                type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-subtle transition-colors hover:text-white"
+                aria-label={showPwd ? 'Ocultar senha' : 'Mostrar senha'}
+                onClick={() => setShowPwd((v) => !v)}
+              >
+                {showPwd ? <EyeOff size={15} strokeWidth={1.75} /> : <Eye size={15} strokeWidth={1.75} />}
+              </button>
             </div>
           </label>
 

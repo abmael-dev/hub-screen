@@ -1,4 +1,4 @@
-import { Monitor, Pause, Play } from 'lucide-react'
+import { Monitor, Pause, Play, Repeat } from 'lucide-react'
 import { useHub } from '@/store/hub'
 import { fmtTime, useNow } from '@/components/ui'
 
@@ -7,8 +7,9 @@ export function Transport() {
   const screen = useHub((s) => s.screens.find((x) => x.id === sid))
   const live = useHub((s) => s.live[sid])
   const media = useHub((s) => s.library.find((m) => m.id === s.live[sid]?.mediaId))
-  const { togglePlay, seek } = useHub.getState()
+  const { togglePlay, toggleLoop, seek } = useHub.getState()
   const isVideo = media?.kind === 'video'
+  const canLoop = !!media && (media.kind === 'video' || media.kind === 'slide' || media.kind === 'text')
   const now = useNow(250, !!live?.playing)
 
   const dur = media?.durationSec ?? 0
@@ -19,7 +20,7 @@ export function Transport() {
   }
 
   return (
-    <footer className="panel flex items-center gap-4 px-4 py-2.5" aria-label="Controles de reprodução">
+    <footer className="panel flex items-center gap-3.5 px-4 py-2.5" aria-label="Controles de reprodução">
       <button
         className="btn btn-primary !h-10 !w-10 shrink-0 !rounded-full !p-0"
         disabled={!isVideo}
@@ -27,7 +28,17 @@ export function Transport() {
         title={isVideo ? (live?.playing ? 'Pausar (Espaço)' : 'Reproduzir (Espaço)') : 'Selecione uma tela com vídeo no ar'}
         onClick={() => togglePlay(sid)}
       >
-        {live?.playing ? <Pause size={17} /> : <Play size={17} className="translate-x-[1px]" />}
+        {live?.playing ? <Pause size={17} strokeWidth={1.75} /> : <Play size={17} strokeWidth={1.75} className="translate-x-[1px]" />}
+      </button>
+      <button
+        className={`btn btn-icon shrink-0 ${media?.loop ? '!border-accent/50 !bg-accent/20 !text-accent2' : ''}`}
+        disabled={!canLoop}
+        aria-pressed={!!media?.loop}
+        aria-label={media?.loop ? 'Desativar repetição (R)' : 'Ativar repetição (R)'}
+        title={canLoop ? (media?.loop ? 'Repetição ligada · clique ou pressione R para desligar' : 'Repetir em loop (R)') : 'Selecione uma tela com vídeo, slide ou texto no ar'}
+        onClick={() => { if (media) toggleLoop(media.id) }}
+      >
+        <Repeat size={16} strokeWidth={1.75} />
       </button>
       <span className="w-11 text-right text-xs tabular-nums text-muted">{fmtTime(pos)}</span>
       <input
@@ -43,13 +54,14 @@ export function Transport() {
       />
       <span className="w-11 text-xs tabular-nums text-muted">{fmtTime(dur)}</span>
       <span className="flex max-w-60 items-center gap-2 rounded-lg border border-accent/30 bg-accent/15 px-3 py-1.5 text-xs font-semibold text-accent2">
-        <Monitor size={14} className="shrink-0" aria-hidden />
+        <Monitor size={14} strokeWidth={1.75} className="shrink-0" aria-hidden />
         <span className="truncate">
           {screen?.name ?? '—'}{media ? ` · ${media.title}` : ''}
         </span>
       </span>
       <div className="hidden items-center gap-3 text-xs text-muted xl:flex">
-        <span><kbd>Espaço</kbd> Play/Pausa</span>
+        <span><kbd>Espaço</kbd> Play</span>
+        <span><kbd>R</kbd> Repetir</span>
         <span><kbd>←</kbd><kbd>→</kbd> Slide</span>
         <span><kbd>↑</kbd><kbd>↓</kbd> Roteiro</span>
         <span><kbd>1</kbd>–<kbd>9</kbd> Tela</span>
