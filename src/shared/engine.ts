@@ -308,8 +308,19 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
 
     case 'addMedia': return { ...s, library: [...s.library, ...c.items] }
     case 'updateMedia': return { ...s, library: s.library.map((m) => (m.id === c.id ? { ...m, ...c.patch, id: m.id } : m)) }
-    case 'removeMedia':
-      return { ...s, library: s.library.filter((m) => m.id !== c.id), rundown: s.rundown.filter((r) => r.mediaId !== c.id) }
+    case 'removeMedia': {
+      if (SEED_LIBRARY.some((m) => m.id === c.id)) return s
+      const live = { ...s.live }
+      for (const [sid, l] of Object.entries(live)) {
+        if (l.mediaId === c.id) live[sid] = { ...emptyLive(), blackout: l.blackout }
+      }
+      return {
+        ...s,
+        live,
+        library: s.library.filter((m) => m.id !== c.id),
+        rundown: s.rundown.filter((r) => r.mediaId !== c.id)
+      }
+    }
 
     case 'addText': {
       const texts = c.raw.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)

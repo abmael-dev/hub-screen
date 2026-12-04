@@ -1,8 +1,11 @@
 import { useRef, useState } from 'react'
-import { FileText, Film, GripVertical, Image as ImageIcon, ListPlus, Plus, Presentation, Repeat, Search, SendHorizontal, Type, Upload } from 'lucide-react'
+import { FileText, Film, GripVertical, Image as ImageIcon, ListPlus, Plus, Presentation, Repeat, Search, SendHorizontal, Trash2, Type, Upload } from 'lucide-react'
 import type { MediaItem, MediaKind, ScreenTarget } from '@/shared/types'
+import { SEED_LIBRARY } from '@/shared/seed'
 import { isElectron, kindLabel, targetLabel, useHub } from '@/store/hub'
 import { Modal, Popover } from '@/components/ui'
+
+const BUILTIN_IDS = new Set(SEED_LIBRARY.map((m) => m.id))
 
 const TABS: { kind: MediaKind; label: string; icon: typeof Film }[] = [
   { kind: 'slide', label: 'Slides', icon: Presentation },
@@ -57,7 +60,7 @@ function NewTextModal({ onClose }: { onClose: () => void }) {
 export function Library() {
   const library = useHub((s) => s.library)
   const send = useHub((s) => s.send)
-  const toggleLoop = useHub((s) => s.toggleLoop)
+  const removeMedia = useHub((s) => s.removeMedia)
   const addToRundown = useHub((s) => s.addToRundown)
   const importFiles = useHub((s) => s.importFiles)
   const importDialog = useHub((s) => s.importDialog)
@@ -146,15 +149,14 @@ export function Library() {
               </div>
             </div>
             <div className="reveal absolute inset-y-0 right-0 flex items-center gap-1 rounded-r-xl bg-gradient-to-l from-panel2 from-70% to-transparent pl-8 pr-2">
-              {m.kind !== 'image' && (
+              {!BUILTIN_IDS.has(m.id) && (
                 <button
-                  className={`btn btn-icon ${m.loop ? '!border-accent/50 !bg-accent/25 !text-accent2' : 'bg-panel3'}`}
-                  aria-pressed={!!m.loop}
-                  title={m.loop ? 'Desativar repetição' : 'Repetir em loop'}
-                  aria-label={`${m.loop ? 'Desativar' : 'Ativar'} repetição de ${m.title}`}
-                  onClick={(e) => { e.stopPropagation(); toggleLoop(m.id) }}
+                  className="btn btn-icon bg-panel3 hover:text-danger"
+                  title="Remover da biblioteca"
+                  aria-label={`Remover ${m.title} da biblioteca`}
+                  onClick={(e) => { e.stopPropagation(); removeMedia(m.id) }}
                 >
-                  <Repeat size={14} strokeWidth={1.75} />
+                  <Trash2 size={14} strokeWidth={1.75} />
                 </button>
               )}
               <button className="btn btn-icon bg-panel3" title="Adicionar ao roteiro" aria-label={`Adicionar ${m.title} ao roteiro`} onClick={() => addToRundown(m.id)}><ListPlus size={14} strokeWidth={1.75} /></button>
