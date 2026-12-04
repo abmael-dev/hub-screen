@@ -69,6 +69,8 @@ export interface RundownItem {
   subtitle: string
   mediaId: string
   target: ScreenTarget
+  /** Configuração por tela: screenId -> mediaId | '__clear__' (ausente = manter). */
+  screens?: Record<string, string>
 }
 
 export interface SharedState {

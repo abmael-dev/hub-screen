@@ -25,7 +25,16 @@ const api: HubApi = {
   getOutputsOpen: () => ipcRenderer.invoke(IPC.getOutputsOpen),
   setOutputsOpen: (open) => ipcRenderer.invoke(IPC.setOutputsOpen, open),
   openOutput: (id) => ipcRenderer.invoke(IPC.openOutput, id),
-  onOutputs: (cb) => on<boolean>(IPC.outputs, cb)
+  onOutputs: (cb) => on<boolean>(IPC.outputs, cb),
+
+  getDefaultProjectsDir: () => ipcRenderer.invoke(IPC.getDefaultProjectsDir),
+  chooseProjectsDir: () => ipcRenderer.invoke(IPC.chooseProjectsDir),
+
+  windowMinimize: () => ipcRenderer.invoke(IPC.windowMinimize),
+  windowToggleMaximize: () => ipcRenderer.invoke(IPC.windowToggleMaximize),
+  windowClose: () => ipcRenderer.invoke(IPC.windowClose),
+  windowIsMaximized: () => ipcRenderer.invoke(IPC.windowIsMaximized),
+  onWindowMaximized: (cb) => on<boolean>(IPC.windowMaximizedChanged, cb)
 }
 
 contextBridge.exposeInMainWorld('hub', api)

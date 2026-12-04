@@ -22,6 +22,7 @@ export type Command =
   | { type: 'setGlobalBlackout'; on: boolean }
   | { type: 'step'; screenId: string; delta: number }
   | { type: 'togglePlay'; screenId: string }
+  | { type: 'toggleAudio'; screenId: string }
   | { type: 'toggleLoop'; mediaId: string }
   | { type: 'seek'; screenId: string; sec: number }
   | { type: 'setBackground'; screenId: string; bg: IdleBackground }
@@ -31,8 +32,12 @@ export type Command =
   | { type: 'saveGroup'; group: ScreenGroup }
   | { type: 'removeGroup'; id: string }
   | { type: 'setRundownTarget'; itemId: string; target: ScreenTarget }
-  | { type: 'addToRundown'; mediaId: string; target?: ScreenTarget }
+  | { type: 'setRundownScreen'; itemId: string; screenId: string; mediaId: string }
+  | { type: 'addToRundown'; mediaId: string; target?: ScreenTarget; label?: string; subtitle?: string }
+  | { type: 'updateRundownItem'; id: string; patch: Partial<Pick<RundownItem, 'label' | 'subtitle' | 'mediaId' | 'target' | 'screens'>> }
+  | { type: 'duplicateRundownItem'; id: string }
   | { type: 'removeFromRundown'; id: string }
+  | { type: 'clearRundown' }
   | { type: 'moveRundown'; from: number; to: number }
   | { type: 'goRundown'; index: number }
   | { type: 'nextRundown' }
@@ -107,10 +112,26 @@ function send(s: AppState, mediaId: string, target: ScreenTarget, index = 0, now
   return { ...s, live }
 }
 
-function goRundown(s: AppState, i: number): AppState {
+function goRundown(s: AppState, i: number, now = Date.now()): AppState {
   const it = s.rundown[i]
   if (!it) return s
-  return { ...send(s, it.mediaId, it.target), cursor: i }
+  if (it.screens && Object.keys(it.screens).length > 0) {
+    const live = { ...s.live }
+    let audioAssigned = false
+    for (const sc of s.screens) {
+      if (!sc.enabled || sc.role !== 'projection') continue
+      const val = it.screens[sc.id]
+      if (!val) continue
+      if (val === '__clear__') {
+        live[sc.id] = { ...emptyLive(), blackout: live[sc.id]?.blackout ?? false }
+      } else {
+        live[sc.id] = { ...emptyLive(), mediaId: val, index: 0, playing: true, startedAt: now, audio: !audioAssigned }
+        audioAssigned = true
+      }
+    }
+    return { ...s, live, cursor: i }
+  }
+  return { ...send(s, it.mediaId, it.target, 0, now), cursor: i }
 }
 
 export function applyCommand(s: AppState, c: Command, now = Date.now()): AppState {
@@ -139,6 +160,12 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
         ? (cur.index + c.delta + len) % len
         : Math.min(len - 1, Math.max(0, cur.index + c.delta))
       return { ...s, live: { ...s.live, [c.screenId]: { ...cur, index } } }
+    }
+
+    case 'toggleAudio': {
+      const cur = s.live[c.screenId]
+      if (!cur?.mediaId) return s
+      return { ...s, live: { ...s.live, [c.screenId]: { ...cur, audio: !cur.audio } } }
     }
 
     case 'toggleLoop': {
@@ -220,16 +247,52 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
     case 'setRundownTarget':
       return { ...s, rundown: s.rundown.map((r) => (r.id === c.itemId ? { ...r, target: c.target } : r)) }
 
+    case 'setRundownScreen':
+      return {
+        ...s,
+        rundown: s.rundown.map((r) => {
+          if (r.id !== c.itemId) return r
+          // Se ainda não tinha configuração por tela, inicializa com o comportamento atual do target/mediaId
+          const base: Record<string, string> = r.screens
+            ? { ...r.screens }
+            : Object.fromEntries(resolveTarget(s, r.target).map((sid) => [sid, r.mediaId]))
+          if (!c.mediaId) delete base[c.screenId]
+          else base[c.screenId] = c.mediaId
+          return { ...r, screens: base }
+        })
+      }
+
     case 'addToRundown': {
       const m = s.library.find((x) => x.id === c.mediaId)
       if (!m) return s
       const item: RundownItem = {
-        id: uid(), label: m.title.replace(/\.\w+$/, ''), subtitle: kindLabel(m.kind), mediaId: m.id, target: c.target ?? s.defaultTarget
+        id: uid(),
+        label: c.label?.trim() || m.title.replace(/\.\w+$/, ''),
+        subtitle: c.subtitle?.trim() || kindLabel(m.kind),
+        mediaId: m.id,
+        target: c.target ?? s.defaultTarget
       }
       return { ...s, rundown: [...s.rundown, item] }
     }
 
+    case 'updateRundownItem':
+      return {
+        ...s,
+        rundown: s.rundown.map((r) => (r.id === c.id ? { ...r, ...c.patch, id: r.id } : r))
+      }
+
+    case 'duplicateRundownItem': {
+      const idx = s.rundown.findIndex((r) => r.id === c.id)
+      if (idx < 0) return s
+      const orig = s.rundown[idx]
+      const copy: RundownItem = { ...orig, id: uid(), label: `${orig.label} (cópia)` }
+      const next = [...s.rundown]
+      next.splice(idx + 1, 0, copy)
+      return { ...s, rundown: next }
+    }
+
     case 'removeFromRundown': return { ...s, rundown: s.rundown.filter((r) => r.id !== c.id), cursor: -1 }
+    case 'clearRundown': return { ...s, rundown: [], cursor: -1 }
 
     case 'moveRundown': {
       const list = [...s.rundown]
@@ -239,9 +302,9 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
       return { ...s, rundown: list, cursor: -1 }
     }
 
-    case 'goRundown': return goRundown(s, c.index)
-    case 'nextRundown': return s.cursor < s.rundown.length - 1 ? goRundown(s, s.cursor + 1) : s
-    case 'prevRundown': return s.cursor > 0 ? goRundown(s, s.cursor - 1) : s
+    case 'goRundown': return goRundown(s, c.index, now)
+    case 'nextRundown': return s.cursor < s.rundown.length - 1 ? goRundown(s, s.cursor + 1, now) : s
+    case 'prevRundown': return s.cursor > 0 ? goRundown(s, s.cursor - 1, now) : s
 
     case 'addMedia': return { ...s, library: [...s.library, ...c.items] }
     case 'updateMedia': return { ...s, library: s.library.map((m) => (m.id === c.id ? { ...m, ...c.patch, id: m.id } : m)) }

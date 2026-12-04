@@ -34,6 +34,17 @@ export interface HubApi {
   setOutputsOpen(open: boolean): Promise<void>
   openOutput(screenId: string): Promise<void>
   onOutputs(cb: (open: boolean) => void): () => void
+
+  /** Retorna a pasta padrão local para salvar projetos. */
+  getDefaultProjectsDir(): Promise<string>
+  /** Abre o seletor nativo de pasta para escolher onde salvar os projetos. */
+  chooseProjectsDir(): Promise<string | null>
+
+  windowMinimize(): Promise<void>
+  windowToggleMaximize(): Promise<void>
+  windowClose(): Promise<void>
+  windowIsMaximized(): Promise<boolean>
+  onWindowMaximized(cb: (maximized: boolean) => void): () => void
 }
 
 export const IPC = {
@@ -48,7 +59,14 @@ export const IPC = {
   getOutputsOpen: 'outputs:get',
   setOutputsOpen: 'outputs:set',
   openOutput: 'outputs:openOne',
-  outputs: 'outputs:changed'
+  outputs: 'outputs:changed',
+  getDefaultProjectsDir: 'projects:defaultDir',
+  chooseProjectsDir: 'projects:chooseDir',
+  windowMinimize: 'window:minimize',
+  windowToggleMaximize: 'window:toggleMaximize',
+  windowClose: 'window:close',
+  windowIsMaximized: 'window:isMaximized',
+  windowMaximizedChanged: 'window:maximizedChanged'
 } as const
 
 declare global {

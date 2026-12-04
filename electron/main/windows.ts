@@ -1,5 +1,6 @@
 import { BrowserWindow } from 'electron'
 import { join } from 'node:path'
+import { IPC } from '../../src/shared/hub-api'
 import type { ScreenConfig } from '../../src/shared/types'
 
 const preload = join(__dirname, '../preload/index.cjs')
@@ -26,18 +27,30 @@ const secure: Electron.WebPreferences = {
 
 export function createControlWindow(): BrowserWindow {
   const win = new BrowserWindow({
-    width: 1600,
-    height: 960,
-    minWidth: 1200,
-    minHeight: 720,
+    width: 1440,
+    height: 900,
+    minWidth: 1120,
+    minHeight: 680,
     show: false,
+    frame: false,
     title: 'Hub Screen',
     icon: appIcon,
-    backgroundColor: '#0e0f14',
+    backgroundColor: '#0c0d10',
     autoHideMenuBar: true,
     webPreferences: secure
   })
-  win.once('ready-to-show', () => { win.maximize(); win.show() })
+  const emitMax = () => {
+    if (!win.isDestroyed()) win.webContents.send(IPC.windowMaximizedChanged, win.isMaximized() || win.isFullScreen())
+  }
+  win.on('maximize', emitMax)
+  win.on('unmaximize', emitMax)
+  win.on('enter-full-screen', emitMax)
+  win.on('leave-full-screen', emitMax)
+  win.once('ready-to-show', () => {
+    win.maximize()
+    win.show()
+    emitMax()
+  })
   // links externos nunca abrem dentro do app
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   void loadPage(win, 'index')

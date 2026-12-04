@@ -1,6 +1,9 @@
 import { useState } from 'react'
-import { ArrowRight, Briefcase, CalendarRange, Clock, FilePlus2, FolderKanban, GraduationCap, Heart, LogOut, Trash2 } from 'lucide-react'
-import type { UserSession } from './Login'
+import {
+  ArrowRight, ArrowUpRight, Briefcase, CalendarRange, Clock, FilePlus2,
+  FolderOpen, GraduationCap, HardDrive, Heart, SlidersHorizontal, Trash2, User
+} from 'lucide-react'
+import type { OperatorProfile } from './Setup'
 
 export interface ProjectEntry {
   id: string
@@ -10,47 +13,99 @@ export interface ProjectEntry {
 }
 
 const TEMPLATES = [
-  { id: 'formatura', label: 'Formatura', desc: 'Abertura, vídeos, juramento e homenagens', icon: GraduationCap },
-  { id: 'corporativo', label: 'Corporativo', desc: 'Palestras, painéis e avisos', icon: Briefcase },
-  { id: 'evento', label: 'Evento / Culto', desc: 'Slides, letras, vídeos e roteiro', icon: CalendarRange },
-  { id: 'casamento', label: 'Casamento', desc: 'Fotos, retrospectiva e fundo de espera', icon: Heart },
-  { id: 'branco', label: 'Em branco', desc: 'Começar do zero', icon: FilePlus2 }
+  {
+    id: 'formatura', label: 'Formatura', desc: 'Abertura, vídeos, juramento e homenagens',
+    icon: GraduationCap,
+    thumb: 'linear-gradient(135deg,#1d2842 0%,#304470 100%)',
+    badge: 'bg-white/8 text-fg border-line2'
+  },
+  {
+    id: 'corporativo', label: 'Corporativo', desc: 'Palestras, painéis e avisos',
+    icon: Briefcase,
+    thumb: 'linear-gradient(135deg,#162838 0%,#264a66 100%)',
+    badge: 'bg-white/8 text-fg border-line2'
+  },
+  {
+    id: 'evento', label: 'Evento / Culto', desc: 'Slides, letras, vídeos e roteiro',
+    icon: CalendarRange,
+    thumb: 'linear-gradient(135deg,#252236 0%,#3d3659 100%)',
+    badge: 'bg-white/8 text-fg border-line2'
+  },
+  {
+    id: 'casamento', label: 'Casamento', desc: 'Fotos, retrospectiva e fundo de espera',
+    icon: Heart,
+    thumb: 'linear-gradient(135deg,#38202a 0%,#5e3444 100%)',
+    badge: 'bg-white/8 text-fg border-line2'
+  },
+  {
+    id: 'branco', label: 'Em branco', desc: 'Começar do zero',
+    icon: FilePlus2,
+    thumb: 'linear-gradient(135deg,#1d2028 0%,#2c313d 100%)',
+    badge: 'bg-white/8 text-muted border-line'
+  }
 ] as const
 
+function findTemplate(tpl: string) {
+  const norm = tpl.toLowerCase()
+  return TEMPLATES.find((t) => t.id === norm || t.label.toLowerCase() === norm) ?? TEMPLATES[4]
+}
+
+function toFileSlug(name: string) {
+  const slug = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+  return `${slug || 'projeto'}.hubscreen`
+}
+
 interface Props {
-  user: UserSession
+  operator: OperatorProfile
   projects: ProjectEntry[]
   onCreate: (name: string, template: string) => void
   onOpen: (project: ProjectEntry) => void
   onDelete: (id: string) => void
-  onLogout: () => void
+  onEditOperator: () => void
 }
 
-export function Projects({ user, projects, onCreate, onOpen, onDelete, onLogout }: Props) {
+export function Projects({ operator, projects, onCreate, onOpen, onDelete, onEditOperator }: Props) {
   const [name, setName] = useState('')
   const [template, setTemplate] = useState<string>('formatura')
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault()
-    const finalName = name.trim() || `Novo projeto (${TEMPLATES.find((t) => t.id === template)?.label ?? 'Evento'})`
-    onCreate(finalName, template)
+    const tpl = TEMPLATES.find((t) => t.id === template)
+    const finalName = name.trim() || `Novo projeto (${tpl?.label ?? 'Evento'})`
+    onCreate(finalName, tpl?.label ?? 'Evento')
   }
 
   return (
     <div className="grid h-full w-full place-items-center overflow-auto bg-bg p-6">
       <div className="w-full max-w-5xl space-y-5">
-        <header className="flex items-center justify-between gap-4 px-1">
+        <header className="flex flex-wrap items-center justify-between gap-4 px-1">
           <div className="flex items-center gap-3">
             <img src="./logo.png" alt="" className="h-9 w-9 rounded-lg object-cover ring-1 ring-white/10" />
             <div>
               <span className="text-lg font-bold tracking-tight">Hub Screen</span>
-              <p className="text-xs text-muted">Olá, {user.name} · {user.email}</p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span className="inline-flex items-center gap-1">
+                  <User size={12} strokeWidth={1.75} className="text-subtle" aria-hidden /> {operator.name}
+                </span>
+                <span className="text-line2" aria-hidden>·</span>
+                <span className="inline-flex max-w-md items-center gap-1 truncate" title={operator.projectsDir}>
+                  <FolderOpen size={12} strokeWidth={1.75} className="shrink-0 text-subtle" aria-hidden />
+                  <span className="truncate font-mono text-[11px]">{operator.projectsDir}</span>
+                </span>
+              </div>
             </div>
           </div>
-          <button className="btn btn-ghost" onClick={onLogout}><LogOut size={14} /> Sair</button>
+          <button className="btn btn-ghost" onClick={onEditOperator}>
+            <SlidersHorizontal size={14} strokeWidth={1.75} /> Alterar usuário / pasta
+          </button>
         </header>
 
-        <div className="grid gap-5 md:grid-cols-[1.2fr_1fr]">
+        <div className="grid gap-5 md:grid-cols-[1.1fr_1.05fr]">
           {/* Novo projeto */}
           <section className="panel p-6" aria-label="Novo projeto">
             <h1 className="text-lg font-semibold">Novo projeto</h1>
@@ -82,10 +137,10 @@ export function Projects({ user, projects, onCreate, onOpen, onDelete, onLogout 
                         aria-pressed={active}
                         onClick={() => setTemplate(t.id)}
                         className={`cursor-pointer rounded-xl border p-3 text-left transition-colors ${
-                          active ? 'border-accent bg-accent/15 text-white' : 'border-line bg-panel2 text-fg hover:border-line2 hover:bg-panel3'
+                          active ? 'border-white/35 bg-panel3 text-white' : 'border-line bg-panel2 text-fg hover:border-line2 hover:bg-panel3/70'
                         }`}
                       >
-                        <Icon size={17} strokeWidth={1.75} className={active ? 'text-accent2' : 'text-muted'} aria-hidden />
+                        <Icon size={17} strokeWidth={1.75} className={active ? 'text-white' : 'text-muted'} aria-hidden />
                         <div className="mt-2 text-xs font-semibold">{t.label}</div>
                         <div className="mt-0.5 text-[11px] leading-snug text-muted">{t.desc}</div>
                       </button>
@@ -95,7 +150,7 @@ export function Projects({ user, projects, onCreate, onOpen, onDelete, onLogout 
               </div>
 
               <button type="submit" className="btn btn-primary w-full !py-2.5 text-sm">
-                Criar projeto e abrir <ArrowRight size={15} />
+                Criar projeto e abrir <ArrowRight size={15} strokeWidth={1.75} />
               </button>
             </form>
           </section>
@@ -103,44 +158,83 @@ export function Projects({ user, projects, onCreate, onOpen, onDelete, onLogout 
           {/* Últimas apresentações */}
           <section className="panel flex flex-col p-6" aria-label="Últimas apresentações">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Últimas apresentações</h2>
-              <span className="rounded-md bg-panel2 px-2 py-0.5 text-xs tabular-nums text-muted">{projects.length}</span>
+              <div>
+                <h2 className="text-lg font-semibold">Últimas apresentações</h2>
+                <p className="mt-0.5 text-xs text-muted">Salvas localmente neste computador</p>
+              </div>
+              <span className="rounded-md bg-panel2 px-2.5 py-1 text-xs font-medium tabular-nums text-muted">
+                {projects.length} {projects.length === 1 ? 'projeto' : 'projetos'}
+              </span>
             </div>
 
-            <div className="min-h-0 flex-1 space-y-2 overflow-auto pr-1">
-              {projects.map((p) => (
-                <div
-                  key={p.id}
-                  tabIndex={0}
-                  role="button"
-                  onClick={() => onOpen(p)}
-                  onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); onOpen(p) } }}
-                  className="group flex cursor-pointer items-center gap-3 rounded-xl border border-transparent bg-panel2 p-3 outline-none transition-colors hover:border-accent/60 hover:bg-panel3 focus-visible:border-accent2"
-                >
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent2">
-                    <FolderKanban size={16} strokeWidth={1.75} aria-hidden />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold">{p.name}</div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
-                      <Clock size={11} aria-hidden /> {p.updatedAt} · {p.template}
+            <div className="-mr-1 min-h-0 flex-1 space-y-2.5 overflow-auto pr-1">
+              {projects.map((p) => {
+                const tpl = findTemplate(p.template)
+                const TplIcon = tpl.icon
+                const fileName = toFileSlug(p.name)
+                return (
+                  <div
+                    key={p.id}
+                    tabIndex={0}
+                    role="button"
+                    onClick={() => onOpen(p)}
+                    onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); onOpen(p) } }}
+                    className="group relative flex cursor-pointer items-center gap-3.5 rounded-xl border border-line/80 bg-panel2 p-3 outline-none transition-[border-color,background-color] hover:border-line2 hover:bg-panel3/80 focus-visible:border-accent2"
+                  >
+                    {/* Miniatura temática 16:10 */}
+                    <div
+                      className="relative grid h-14 w-[4.75rem] shrink-0 place-items-center overflow-hidden rounded-lg ring-1 ring-white/10"
+                      style={{ background: tpl.thumb }}
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" aria-hidden />
+                      <TplIcon size={20} strokeWidth={1.75} className="relative text-white drop-shadow" aria-hidden />
+                    </div>
+
+                    {/* Informações principais */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-sm font-semibold text-white">{p.name}</span>
+                        <span className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${tpl.badge}`}>
+                          {tpl.label}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock size={11} strokeWidth={1.75} className="text-subtle" aria-hidden /> {p.updatedAt}
+                        </span>
+                        <span className="inline-flex min-w-0 items-center gap-1 truncate font-mono text-[11px] text-subtle" title={`${operator.projectsDir}/${fileName}`}>
+                          <HardDrive size={11} strokeWidth={1.75} className="shrink-0" aria-hidden />
+                          <span className="truncate">{fileName}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Ações */}
+                    <div className="flex shrink-0 items-center gap-1">
+                      <span
+                        className="reveal inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white"
+                        aria-hidden
+                      >
+                        Abrir <ArrowUpRight size={13} strokeWidth={2} />
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-icon reveal hover:!bg-danger/15 hover:!text-danger"
+                        title="Excluir projeto"
+                        aria-label={`Excluir projeto ${p.name}`}
+                        onClick={(e) => { e.stopPropagation(); onDelete(p.id) }}
+                      >
+                        <Trash2 size={14} strokeWidth={1.75} />
+                      </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-icon reveal hover:!text-danger"
-                    title="Excluir projeto"
-                    aria-label={`Excluir projeto ${p.name}`}
-                    onClick={(e) => { e.stopPropagation(); onDelete(p.id) }}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              ))}
+                )
+              })}
               {projects.length === 0 && (
-                <div className="px-4 py-12 text-center">
-                  <p className="text-sm text-muted">Nenhum projeto recente ainda.</p>
-                  <p className="mt-1 text-xs text-subtle">Crie um novo projeto ao lado para começar.</p>
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line2 px-4 py-12 text-center">
+                  <FolderOpen size={22} strokeWidth={1.5} className="mb-2 text-subtle" aria-hidden />
+                  <p className="text-sm font-medium text-muted">Nenhum projeto salvo ainda</p>
+                  <p className="mt-1 text-xs text-subtle">Crie sua primeira apresentação ao lado para começar.</p>
                 </div>
               )}
             </div>

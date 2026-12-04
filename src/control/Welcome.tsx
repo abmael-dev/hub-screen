@@ -82,7 +82,7 @@ export function Welcome({ onContinue }: Props) {
 
           <div className="mt-6 rounded-xl border border-line bg-panel2 p-4">
             <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-fg">
-              <Info size={14} className="text-accent2" aria-hidden /> Dicas de uso
+              <Info size={14} strokeWidth={1.75} className="text-muted" aria-hidden /> Dicas de uso
             </div>
             <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-muted">
               <li>Conecte os cabos HDMI antes de abrir o aplicativo</li>
@@ -119,7 +119,7 @@ export function Welcome({ onContinue }: Props) {
                 >
                   <div
                     className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${
-                      st.connected ? 'bg-accent/20 text-accent2' : 'bg-white/5 text-subtle'
+                      st.connected ? 'bg-panel3 text-fg' : 'bg-white/5 text-subtle'
                     }`}
                   >
                     {st.connected ? <Monitor size={18} aria-hidden /> : <MonitorOff size={18} aria-hidden />}

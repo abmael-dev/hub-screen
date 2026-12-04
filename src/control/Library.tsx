@@ -99,7 +99,7 @@ export function Library() {
               role="tab"
               aria-selected={active}
               onClick={() => setTab(t.kind)}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] transition-colors ${active ? 'bg-accent font-semibold text-white' : 'text-muted hover:bg-panel2 hover:text-white'}`}
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1.5 text-[11px] transition-colors ${active ? 'border-line2 bg-panel3 font-semibold text-white' : 'border-transparent text-muted hover:bg-panel2 hover:text-white'}`}
             >
               <span className="flex items-center gap-1">
                 <TabIcon size={13} strokeWidth={1.75} aria-hidden />

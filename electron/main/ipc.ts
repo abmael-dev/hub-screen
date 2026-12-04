@@ -1,4 +1,5 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { join } from 'node:path'
 import type { Command } from '../../src/shared/engine'
 import { IPC } from '../../src/shared/hub-api'
 import type { DisplayManager } from './display-manager'
@@ -35,6 +36,40 @@ export function registerIpc({ state, media, displays, outputs }: Deps) {
   ipcMain.handle(IPC.getOutputsOpen, () => outputs.isOpen())
   ipcMain.handle(IPC.setOutputsOpen, (_e, open: boolean) => outputs.setOpen(!!open))
   ipcMain.handle(IPC.openOutput, (_e, id: string) => outputs.openOne(String(id)))
+
+  ipcMain.handle(IPC.getDefaultProjectsDir, () => join(app.getPath('documents'), 'Hub Screen', 'Projetos'))
+  ipcMain.handle(IPC.chooseProjectsDir, async (e) => {
+    const parent = BrowserWindow.fromWebContents(e.sender) ?? undefined
+    const opts: Electron.OpenDialogOptions = {
+      title: 'Escolher pasta para salvar os projetos',
+      properties: ['openDirectory', 'createDirectory']
+    }
+    const res = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts)
+    return res.canceled || !res.filePaths[0] ? null : res.filePaths[0]
+  })
+
+  ipcMain.handle(IPC.windowMinimize, (e) => {
+    BrowserWindow.fromWebContents(e.sender)?.minimize()
+  })
+  ipcMain.handle(IPC.windowToggleMaximize, (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    if (!win) return
+    if (win.isFullScreen()) {
+      win.setFullScreen(false)
+      win.unmaximize()
+    } else if (win.isMaximized()) {
+      win.unmaximize()
+    } else {
+      win.maximize()
+    }
+  })
+  ipcMain.handle(IPC.windowClose, (e) => {
+    BrowserWindow.fromWebContents(e.sender)?.close()
+  })
+  ipcMain.handle(IPC.windowIsMaximized, (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    return win ? win.isMaximized() || win.isFullScreen() : true
+  })
 
   // main → renderers
   state.on('change', (s) => broadcast(IPC.state, s))

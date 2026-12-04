@@ -1,4 +1,4 @@
-import { Monitor, Pause, Play, Repeat } from 'lucide-react'
+import { Monitor, Pause, Play, Repeat, Volume2, VolumeX } from 'lucide-react'
 import { useHub } from '@/store/hub'
 import { fmtTime, useNow } from '@/components/ui'
 
@@ -7,9 +7,10 @@ export function Transport() {
   const screen = useHub((s) => s.screens.find((x) => x.id === sid))
   const live = useHub((s) => s.live[sid])
   const media = useHub((s) => s.library.find((m) => m.id === s.live[sid]?.mediaId))
-  const { togglePlay, toggleLoop, seek } = useHub.getState()
+  const { togglePlay, toggleAudio, toggleLoop, seek } = useHub.getState()
   const isVideo = media?.kind === 'video'
   const canLoop = !!media && (media.kind === 'video' || media.kind === 'slide' || media.kind === 'text')
+  const hasAudio = !!live?.audio
   const now = useNow(250, !!live?.playing)
 
   const dur = media?.durationSec ?? 0
@@ -20,7 +21,7 @@ export function Transport() {
   }
 
   return (
-    <footer className="panel flex items-center gap-3.5 px-4 py-2.5" aria-label="Controles de reprodução">
+    <footer className="panel flex items-center gap-3 px-4 py-2.5" aria-label="Controles de reprodução">
       <button
         className="btn btn-primary !h-10 !w-10 shrink-0 !rounded-full !p-0"
         disabled={!isVideo}
@@ -40,6 +41,16 @@ export function Transport() {
       >
         <Repeat size={16} strokeWidth={1.75} />
       </button>
+      <button
+        className={`btn btn-icon shrink-0 ${isVideo && !hasAudio ? 'btn-danger' : ''}`}
+        disabled={!isVideo}
+        aria-pressed={isVideo ? hasAudio : false}
+        aria-label={hasAudio ? 'Desativar som (M)' : 'Ativar som (M)'}
+        title={isVideo ? (hasAudio ? 'Som ativado · clique ou pressione M para silenciar' : 'Som desativado · clique ou pressione M para ativar') : 'Selecione uma tela com vídeo no ar'}
+        onClick={() => toggleAudio(sid)}
+      >
+        {hasAudio || !isVideo ? <Volume2 size={16} strokeWidth={1.75} /> : <VolumeX size={16} strokeWidth={1.75} />}
+      </button>
       <span className="w-11 text-right text-xs tabular-nums text-muted">{fmtTime(pos)}</span>
       <input
         type="range"
@@ -50,18 +61,19 @@ export function Transport() {
         value={pos}
         disabled={!isVideo || !dur}
         onChange={(e) => seek(sid, Number(e.target.value))}
-        className="h-1.5 flex-1 cursor-pointer accent-[#6f5af0] disabled:cursor-not-allowed disabled:opacity-45"
+        className="h-1.5 flex-1 cursor-pointer accent-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-45"
       />
       <span className="w-11 text-xs tabular-nums text-muted">{fmtTime(dur)}</span>
-      <span className="flex max-w-60 items-center gap-2 rounded-lg border border-accent/30 bg-accent/15 px-3 py-1.5 text-xs font-semibold text-accent2">
-        <Monitor size={14} strokeWidth={1.75} className="shrink-0" aria-hidden />
+      <span className="flex max-w-56 items-center gap-2 rounded-lg border border-line2 bg-panel2 px-3 py-1.5 text-xs font-semibold text-fg">
+        <Monitor size={14} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden />
         <span className="truncate">
           {screen?.name ?? '—'}{media ? ` · ${media.title}` : ''}
         </span>
       </span>
-      <div className="hidden items-center gap-3 text-xs text-muted xl:flex">
+      <div className="hidden items-center gap-2.5 text-xs text-muted xl:flex">
         <span><kbd>Espaço</kbd> Play</span>
         <span><kbd>R</kbd> Repetir</span>
+        <span><kbd>M</kbd> Som</span>
         <span><kbd>←</kbd><kbd>→</kbd> Slide</span>
         <span><kbd>↑</kbd><kbd>↓</kbd> Roteiro</span>
         <span><kbd>1</kbd>–<kbd>9</kbd> Tela</span>

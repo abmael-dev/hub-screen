@@ -25,6 +25,7 @@ interface Actions {
   setGlobalBlackout(on: boolean): void
   step(screenId: string, delta: number): void
   togglePlay(screenId: string): void
+  toggleAudio(screenId: string): void
   toggleLoop(mediaId: string): void
   seek(screenId: string, sec: number): void
   setBackground(screenId: string, bg: IdleBackground): void
@@ -35,14 +36,18 @@ interface Actions {
   saveGroup(g: ScreenGroup): void
   removeGroup(id: string): void
   setRundownTarget(itemId: string, target: ScreenTarget): void
-  addToRundown(mediaId: string, target?: ScreenTarget): void
+  setRundownScreen(itemId: string, screenId: string, mediaId: string): void
+  addToRundown(mediaId: string, target?: ScreenTarget, label?: string, subtitle?: string): void
+  updateRundownItem(id: string, patch: Partial<Pick<import('@/shared/types').RundownItem, 'label' | 'subtitle' | 'mediaId' | 'target' | 'screens'>>): void
+  duplicateRundownItem(id: string): void
   removeFromRundown(id: string): void
+  clearRundown(): void
   moveRundown(from: number, to: number): void
   goRundown(i: number): void
   nextRundown(): void
   prevRundown(): void
-  importFiles(files: FileList | File[]): Promise<void>
-  importDialog(): Promise<void>
+  importFiles(files: FileList | File[]): Promise<MediaItem[]>
+  importDialog(): Promise<MediaItem[]>
   removeMedia(id: string): void
   addText(title: string, raw: string): void
   select(screenId: string): void
@@ -109,6 +114,7 @@ export const useHub = create<HubStore>()((_set, get) => ({
   setGlobalBlackout: (on) => dispatch({ type: 'setGlobalBlackout', on }),
   step: (screenId, delta) => dispatch({ type: 'step', screenId, delta }),
   togglePlay: (screenId) => dispatch({ type: 'togglePlay', screenId }),
+  toggleAudio: (screenId) => dispatch({ type: 'toggleAudio', screenId }),
   toggleLoop: (mediaId) => dispatch({ type: 'toggleLoop', mediaId }),
   seek: (screenId, sec) => dispatch({ type: 'seek', screenId, sec }),
   setBackground: (screenId, bg) => dispatch({ type: 'setBackground', screenId, bg }),
@@ -126,8 +132,12 @@ export const useHub = create<HubStore>()((_set, get) => ({
   saveGroup: (group) => dispatch({ type: 'saveGroup', group }),
   removeGroup: (id) => dispatch({ type: 'removeGroup', id }),
   setRundownTarget: (itemId, target) => dispatch({ type: 'setRundownTarget', itemId, target }),
-  addToRundown: (mediaId, target) => dispatch({ type: 'addToRundown', mediaId, target }),
+  setRundownScreen: (itemId, screenId, mediaId) => dispatch({ type: 'setRundownScreen', itemId, screenId, mediaId }),
+  addToRundown: (mediaId, target, label, subtitle) => dispatch({ type: 'addToRundown', mediaId, target, label, subtitle }),
+  updateRundownItem: (id, patch) => dispatch({ type: 'updateRundownItem', id, patch }),
+  duplicateRundownItem: (id) => dispatch({ type: 'duplicateRundownItem', id }),
   removeFromRundown: (id) => dispatch({ type: 'removeFromRundown', id }),
+  clearRundown: () => dispatch({ type: 'clearRundown' }),
   moveRundown: (from, to) => dispatch({ type: 'moveRundown', from, to }),
   goRundown: (index) => dispatch({ type: 'goRundown', index }),
   nextRundown: () => dispatch({ type: 'nextRundown' }),
@@ -139,7 +149,7 @@ export const useHub = create<HubStore>()((_set, get) => ({
       const paths = list.map((f) => window.hub!.pathForFile(f)).filter(Boolean)
       const items = await window.hub.importPaths(paths)
       void enrich(items)
-      return
+      return items
     }
     const items: MediaItem[] = []
     for (const f of list) {
@@ -149,11 +159,13 @@ export const useHub = create<HubStore>()((_set, get) => ({
       items.push({ id: uid(), kind, title: f.name, gradient: 'linear-gradient(135deg,#2a2f4a,#4a3f7a)', src })
     }
     if (items.length) { dispatch({ type: 'addMedia', items }); void enrich(items) }
+    return items
   },
   async importDialog() {
-    if (!window.hub) return
+    if (!window.hub) return []
     const items = await window.hub.importDialog()
     void enrich(items)
+    return items
   },
   removeMedia: (id) => dispatch({ type: 'removeMedia', id }),
   addText: (title, raw) => dispatch({ type: 'addText', title, raw }),

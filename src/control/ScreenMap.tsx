@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Eraser, ExternalLink, FileText, Film, ImageIcon, ChevronLeft, ChevronRight, MonitorOff, MonitorUp, Palette, Presentation, Repeat } from 'lucide-react'
+import { Eraser, ExternalLink, FileText, Film, ImageIcon, ChevronLeft, ChevronRight, MonitorOff, MonitorUp, Palette, Presentation, Repeat, Volume2, VolumeX } from 'lucide-react'
 import type { ScreenConfig, ScreenTarget } from '@/shared/types'
 import { BACKGROUND_PRESETS } from '@/shared/seed'
 import { resolveTarget, targetLabel, useHub } from '@/store/hub'
@@ -67,7 +67,7 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
   const library = useHub((s) => s.library)
   const globalBlackout = useHub((s) => s.globalBlackout)
   const selected = useHub((s) => s.controlledScreenId === screen.id)
-  const { select, toggleBlackout, clear, step } = useHub.getState()
+  const { select, toggleBlackout, toggleAudio, clear, step } = useHub.getState()
   const media = library.find((m) => m.id === live?.mediaId)
   const len = media?.pages?.length ?? media?.texts?.length ?? 0
 
@@ -85,7 +85,7 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
       onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); select(screen.id) } }}
       tabIndex={0}
       aria-label={`${screen.name}: ${badge.label}${selected ? ', controlando' : ''}`}
-      className={`panel cursor-pointer p-3 outline-none transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-accent2 ${selected ? 'border-accent ring-1 ring-accent' : status === 'live' ? 'border-live/45' : status === 'black' ? 'border-danger/45' : 'hover:border-line2'} ${!screen.enabled ? 'opacity-55' : ''}`}>
+      className={`panel cursor-pointer p-3 outline-none transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-accent2 ${selected ? 'border-accent/65 ring-1 ring-accent/30' : status === 'live' ? 'border-live/45' : status === 'black' ? 'border-danger/45' : 'hover:border-line2'} ${!screen.enabled ? 'opacity-55' : ''}`}>
       <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
         <ScreenView screen={screen} live={live} library={library} globalBlackout={globalBlackout} preview />
         <div className="absolute left-2 top-2 flex items-center gap-1.5">
@@ -93,7 +93,7 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
             {status === 'live' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#06240f]" aria-hidden />}
             {badge.label}
           </span>
-          {selected && <span className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">Controlando</span>}
+          {selected && <span className="rounded-md border border-white/20 bg-black/65 px-2 py-0.5 text-[11px] font-semibold text-white">Controlando</span>}
         </div>
         {len > 1 && live && (
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/75 to-transparent p-1.5">
@@ -118,8 +118,22 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
               return (
                 <>
                   <KindIcon size={12} strokeWidth={1.75} className="shrink-0 text-accent2" aria-hidden />
-                  <span className="truncate text-accent2">{media.title}</span>
-                  {media.loop && <Repeat size={11} strokeWidth={2} className="shrink-0 text-accent2/80" aria-label="Em repetição" />}
+                  <span className="truncate text-fg">{media.title}</span>
+                  {media.loop && <Repeat size={11} strokeWidth={2} className="shrink-0 text-accent2" aria-label="Em repetição" />}
+                  {media.kind === 'video' && (
+                    <button
+                      type="button"
+                      className={`ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] transition-colors ${
+                        live?.audio ? 'text-muted hover:bg-panel3 hover:text-white' : 'bg-danger/15 text-[#f48b95] hover:bg-danger/25'
+                      }`}
+                      aria-pressed={!!live?.audio}
+                      title={live?.audio ? 'Silenciar esta tela' : 'Ativar som nesta tela'}
+                      onClick={(e) => { e.stopPropagation(); toggleAudio(screen.id) }}
+                    >
+                      {live?.audio ? <Volume2 size={12} strokeWidth={1.75} /> : <VolumeX size={12} strokeWidth={1.75} />}
+                      <span>{live?.audio ? 'Som' : 'Mudo'}</span>
+                    </button>
+                  )}
                 </>
               )
             })()
