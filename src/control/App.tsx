@@ -179,10 +179,8 @@ export function App() {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
         <header className="flex items-center gap-3 px-1">
-          <img src="./favicon.png" alt="Hub Screen" className="h-10 w-10 rounded-xl object-cover" />
-          <span className="h-5 w-px bg-line2" aria-hidden />
           <label className="group flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 transition-colors focus-within:bg-panel hover:bg-panel">
-            <span className="text-sm text-muted">Projeto</span>
+            <span className="text-sm text-muted">Projeto:</span>
             <input
               className="w-64 min-w-0 bg-transparent text-sm font-semibold outline-none"
               aria-label="Nome do projeto"
