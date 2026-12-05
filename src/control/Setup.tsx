@@ -72,7 +72,7 @@ export function Setup({ initial, onSave, onCancel }: Props) {
     <div className="grid h-full w-full place-items-center overflow-auto bg-bg p-6">
       <div className="panel w-full max-w-md p-8">
         <div className="mb-7 flex flex-col items-center text-center">
-          <img src="./logo.png" alt="" className="mb-3 h-12 w-12 rounded-xl object-cover ring-1 ring-white/10" />
+          <img src="./favicon.png" alt="" className="mb-3 h-12 w-12 rounded-xl object-cover ring-1 ring-white/10" />
           <h1 className="text-2xl font-bold tracking-tight">Hub Screen</h1>
           <p className="mt-1.5 text-sm text-muted">
             {initial ? 'Ajuste o nome de usuário e a pasta dos projetos' : 'Configure seu espaço para começar'}

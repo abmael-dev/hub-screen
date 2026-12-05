@@ -11,8 +11,8 @@
   --color-line: #242832;
   --color-line2: #343a47;
   /* Acento roxo contido da marca (regra dos 10%: apenas CTAs essenciais, foco e progresso) */
-  --color-accent: #6a58db;
-  --color-accent2: #9486f5;
+  --color-accent: #533cb5;
+  --color-accent2: #8a75eb;
   --color-live: #2fd27a;
   --color-danger: #e85664;
   /* Texto: contraste mínimo 4.5:1 sobre panel/panel2 */
@@ -65,10 +65,10 @@ input:-webkit-autofill:active {
   .btn:disabled { opacity: .4; cursor: not-allowed; }
   .btn-ghost { background: transparent; border-color: transparent; color: var(--color-muted); }
   .btn-ghost:hover:not(:disabled) { background: var(--color-panel2); border-color: transparent; color: #fff; }
-  /* CTA primário com a assinatura roxa da marca (contido e de alto contraste) */
-  .btn-primary { background: var(--color-accent); border-color: transparent; color: #fff; font-weight: 600; }
-  .btn-primary:hover:not(:disabled) { background: #7b6be6; border-color: transparent; color: #fff; }
-  .btn-primary:active:not(:disabled) { background: #5a48cc; }
+  /* CTA primário com roxo escuro profundo */
+  .btn-primary { background: #4c35a8; border-color: transparent; color: #fff; font-weight: 600; }
+  .btn-primary:hover:not(:disabled) { background: #5b42bf; border-color: transparent; color: #fff; }
+  .btn-primary:active:not(:disabled) { background: #3e2a8c; }
   .btn-danger { color: #f48b95; background: #25171b; border-color: #3a2027; }
   .btn-danger:hover:not(:disabled) { background: #321d23; border-color: #4d2932; color: #ffb3ba; }
   .btn-danger.on { background: var(--color-danger); border-color: transparent; color: #fff; font-weight: 600; }

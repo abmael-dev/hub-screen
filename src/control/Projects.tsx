@@ -85,7 +85,7 @@ export function Projects({ operator, projects, onCreate, onOpen, onDelete, onEdi
       <div className="w-full max-w-5xl space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-4 px-1">
           <div className="flex items-center gap-3">
-            <img src="./logo.png" alt="" className="h-9 w-9 rounded-lg object-cover ring-1 ring-white/10" />
+            <img src="./favicon.png" alt="" className="h-9 w-9 rounded-lg object-cover ring-1 ring-white/10" />
             <div>
               <span className="text-lg font-bold tracking-tight">Hub Screen</span>
               <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">

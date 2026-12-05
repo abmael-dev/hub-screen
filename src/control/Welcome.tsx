@@ -46,7 +46,7 @@ export function Welcome({ onContinue }: Props) {
         <section className="panel flex flex-col justify-between p-6" aria-label="Configuração inicial">
           <div>
             <div className="mb-5 flex items-center gap-3">
-              <img src="./logo.png" alt="" className="h-10 w-10 rounded-lg object-cover ring-1 ring-white/10" />
+              <img src="./favicon.png" alt="" className="h-10 w-10 rounded-lg object-cover ring-1 ring-white/10" />
               <div>
                 <h1 className="text-xl font-bold leading-tight">Configurar telas</h1>
                 <p className="mt-0.5 text-xs text-muted">Conecte seus projetores e gerencie suas saídas</p>
