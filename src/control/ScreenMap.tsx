@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Eraser, ExternalLink, FileText, Film, ImageIcon, ChevronLeft, ChevronRight, MonitorOff, MonitorUp, Palette, Presentation, Repeat, Volume2, VolumeX } from 'lucide-react'
 import type { ScreenConfig, ScreenTarget } from '@/shared/types'
 import { BACKGROUND_PRESETS } from '@/shared/seed'
@@ -24,7 +24,7 @@ function DropZone({ label, target, small }: { label: string; target: ScreenTarge
         const id = e.dataTransfer.getData(MEDIA_MIME)
         if (id) send(id, target)
       }}
-      className={`flex items-center justify-center gap-2 rounded-lg border border-dashed text-xs transition-colors ${small ? 'px-3 py-1.5' : 'py-2.5'} ${over ? 'border-accent2 bg-accent/20 text-white' : 'border-line2 text-subtle'}`}
+      className={`flex items-center justify-center gap-2 rounded-lg border border-dashed text-xs transition-[border-color,background-color,color,transform] duration-150 ease-out ${small ? 'px-3 py-1.5' : 'py-2.5'} ${over ? 'scale-[1.01] border-accent2 bg-accent/20 text-white' : 'border-line2 text-subtle'}`}
     >
       <MonitorUp size={13} strokeWidth={1.75} aria-hidden /> {label}
     </div>
@@ -67,9 +67,53 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
   const library = useHub((s) => s.library)
   const globalBlackout = useHub((s) => s.globalBlackout)
   const selected = useHub((s) => s.controlledScreenId === screen.id)
-  const { select, toggleBlackout, toggleAudio, clear, step } = useHub.getState()
+  const { select, send, toggleBlackout, toggleAudio, clear, step } = useHub.getState()
   const media = library.find((m) => m.id === live?.mediaId)
   const len = media?.pages?.length ?? media?.texts?.length ?? 0
+
+  const [dragOver, setDragOver] = useState(false)
+  const [justDropped, setJustDropped] = useState(false)
+  const dragDepth = useRef(0)
+  const dropTimer = useRef<number | null>(null)
+
+  useEffect(() => () => { if (dropTimer.current) window.clearTimeout(dropTimer.current) }, [])
+
+  const isMediaDrag = (e: React.DragEvent) => e.dataTransfer.types.includes(MEDIA_MIME)
+
+  const handleDragEnter = (e: React.DragEvent) => {
+    if (!isMediaDrag(e)) return
+    e.preventDefault()
+    dragDepth.current += 1
+    setDragOver(true)
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    if (!isMediaDrag(e)) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'copy'
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    if (!isMediaDrag(e)) return
+    dragDepth.current = Math.max(0, dragDepth.current - 1)
+    if (dragDepth.current === 0) setDragOver(false)
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    if (!isMediaDrag(e)) return
+    e.preventDefault()
+    dragDepth.current = 0
+    setDragOver(false)
+    const id = e.dataTransfer.getData(MEDIA_MIME)
+    if (!id) return
+    send(id, { type: 'screen', screenId: screen.id })
+    setJustDropped(false)
+    requestAnimationFrame(() => {
+      setJustDropped(true)
+      if (dropTimer.current) window.clearTimeout(dropTimer.current)
+      dropTimer.current = window.setTimeout(() => setJustDropped(false), 450)
+    })
+  }
 
   const status = !screen.enabled ? 'off' : live?.blackout || globalBlackout ? 'black' : media ? 'live' : 'idle'
   const badge = {
@@ -83,11 +127,30 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
     <div
       onClick={() => select(screen.id)}
       onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); select(screen.id) } }}
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
       tabIndex={0}
       aria-label={`${screen.name}: ${badge.label}${selected ? ', controlando' : ''}`}
-      className={`panel cursor-pointer p-3 outline-none transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-accent2 ${selected ? 'border-accent/65 ring-1 ring-accent/30' : status === 'live' ? 'border-live/45' : status === 'black' ? 'border-danger/45' : 'hover:border-line2'} ${!screen.enabled ? 'opacity-55' : ''}`}>
+      className={`panel relative cursor-pointer p-3 outline-none transition-[border-color,box-shadow,background-color] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-accent2 ${
+        dragOver
+          ? '!border-accent2 bg-panel2/80 ring-2 ring-accent/45 shadow-[0_14px_34px_-14px_rgb(106_88_219/0.55)]'
+          : selected
+            ? 'border-accent/65 ring-1 ring-accent/30'
+            : status === 'live'
+              ? 'border-live/45'
+              : status === 'black'
+                ? 'border-danger/45'
+                : 'hover:border-line2'
+      } ${!screen.enabled ? 'opacity-55' : ''}`}>
+      {justDropped && (
+        <span className="anim-drop-confirm pointer-events-none absolute inset-0 rounded-[inherit]" aria-hidden />
+      )}
       <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
-        <ScreenView screen={screen} live={live} library={library} globalBlackout={globalBlackout} preview />
+        <div className={`h-full w-full ${justDropped ? 'anim-drop-land' : ''}`}>
+          <ScreenView screen={screen} live={live} library={library} globalBlackout={globalBlackout} preview />
+        </div>
         <div className="absolute left-2 top-2 flex items-center gap-1.5">
           <span className={`flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
             {status === 'live' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#06240f]" aria-hidden />}
@@ -95,11 +158,19 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
           </span>
           {selected && <span className="rounded-md border border-white/20 bg-black/65 px-2 py-0.5 text-[11px] font-semibold text-white">Controlando</span>}
         </div>
-        {len > 1 && live && (
+        {len > 1 && live && !dragOver && (
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/75 to-transparent p-1.5">
             <button className="btn btn-icon !bg-black/50 hover:!bg-black/70" aria-label="Slide anterior" onClick={(e) => { e.stopPropagation(); step(screen.id, -1) }}><ChevronLeft size={14} /></button>
             <span className="text-xs font-semibold tabular-nums">{live.index + 1} / {len}</span>
             <button className="btn btn-icon !bg-black/50 hover:!bg-black/70" aria-label="Próximo slide" onClick={(e) => { e.stopPropagation(); step(screen.id, 1) }}><ChevronRight size={14} /></button>
+          </div>
+        )}
+        {dragOver && (
+          <div className="anim-drop-overlay pointer-events-none absolute inset-0 grid place-items-center bg-bg/60 p-3 backdrop-blur-[3px]">
+            <div className="flex flex-col items-center gap-1.5 rounded-xl border border-dashed border-accent2/80 bg-accent/15 px-5 py-3 text-center">
+              <MonitorUp size={20} strokeWidth={1.75} className="text-accent2" aria-hidden />
+              <span className="text-xs font-semibold text-white">Soltar para exibir na {screen.name}</span>
+            </div>
           </div>
         )}
       </div>
@@ -144,9 +215,6 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
         <button className={`btn btn-danger flex-1 ${live?.blackout ? 'on' : ''}`} aria-pressed={!!live?.blackout} title="Tela preta (B)" onClick={() => toggleBlackout(screen.id)}><MonitorOff size={14} strokeWidth={1.75} /> Tela preta</button>
         <button className="btn flex-1" title="Voltar ao fundo de espera (Esc)" disabled={!media} onClick={() => clear({ type: 'screen', screenId: screen.id })}><Eraser size={14} strokeWidth={1.75} /> Limpar</button>
         <BackgroundMenu screen={screen} />
-      </div>
-      <div className="mt-2.5" onClick={(e) => e.stopPropagation()}>
-        <DropZone label={`Solte aqui para exibir na ${screen.name}`} target={{ type: 'screen', screenId: screen.id }} />
       </div>
     </div>
   )

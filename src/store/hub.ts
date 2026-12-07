@@ -35,6 +35,7 @@ interface Actions {
   removeScreen(id: string): void
   saveGroup(g: ScreenGroup): void
   removeGroup(id: string): void
+  applySettings(screens: ScreenConfig[], groups?: ScreenGroup[], projectName?: string): void
   setRundownTarget(itemId: string, target: ScreenTarget): void
   setRundownScreen(itemId: string, screenId: string, mediaId: string): void
   addToRundown(mediaId: string, target?: ScreenTarget, label?: string, subtitle?: string): void
@@ -131,6 +132,7 @@ export const useHub = create<HubStore>()((_set, get) => ({
   removeScreen: (id) => dispatch({ type: 'removeScreen', id }),
   saveGroup: (group) => dispatch({ type: 'saveGroup', group }),
   removeGroup: (id) => dispatch({ type: 'removeGroup', id }),
+  applySettings: (screens, groups, projectName) => dispatch({ type: 'applySettings', screens, groups, projectName }),
   setRundownTarget: (itemId, target) => dispatch({ type: 'setRundownTarget', itemId, target }),
   setRundownScreen: (itemId, screenId, mediaId) => dispatch({ type: 'setRundownScreen', itemId, screenId, mediaId }),
   addToRundown: (mediaId, target, label, subtitle) => dispatch({ type: 'addToRundown', mediaId, target, label, subtitle }),

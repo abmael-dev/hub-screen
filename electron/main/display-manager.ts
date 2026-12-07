@@ -26,29 +26,39 @@ export class DisplayManager extends EventEmitter {
     return screen.getAllDisplays().find((d) => d.id === id)
   }
 
+  isPrimary(id: number | undefined): boolean {
+    return id != null && id === screen.getPrimaryDisplay().id
+  }
+
   primary(): Display {
     return screen.getPrimaryDisplay()
   }
 
   /**
-   * Associa monitores secundários ainda sem tela:
-   * 1º reaproveita telas de projeção sem monitor; senão cria uma nova.
-   * O monitor principal é o do operador e não é associado automaticamente.
+   * Associa monitores detectados ainda sem tela (incluindo o monitor principal,
+   * que abrirá sempre como janela flutuante na hora de projetar).
    */
   autoAssign() {
     const primaryId = screen.getPrimaryDisplay().id
-    for (const d of screen.getAllDisplays()) {
-      if (d.id === primaryId) continue
+    const sorted = [...screen.getAllDisplays()].sort((a, b) => (a.id === primaryId ? -1 : b.id === primaryId ? 1 : 0))
+    for (const d of sorted) {
       const s = this.state.get()
       if (s.screens.some((x) => x.displayId === d.id)) continue
       const { width, height } = physicalSize(d)
+      const isPrim = d.id === primaryId
       const free = s.screens.find((x) => x.role === 'projection' && x.displayId == null)
       if (free) {
         this.state.dispatch({ type: 'updateScreen', id: free.id, patch: { displayId: d.id, width, height, enabled: true } })
       } else {
         this.state.dispatch({
           type: 'addScreen',
-          screen: { name: `Tela ${Math.max(1, s.screens.length)}`, description: d.label || 'Projetor', displayId: d.id, width, height }
+          screen: {
+            name: isPrim ? 'Tela principal' : `Tela ${Math.max(1, s.screens.length)}`,
+            description: isPrim ? 'Monitor do computador' : (d.label || 'Projetor'),
+            displayId: d.id,
+            width,
+            height
+          }
         })
       }
     }

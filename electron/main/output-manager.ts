@@ -63,7 +63,9 @@ export class OutputManager extends EventEmitter {
     }
     for (const sc of wanted) {
       const cur = this.windows.get(sc.id)
-      const display = this.displays.find(sc.displayId)
+      const rawDisplay = this.displays.find(sc.displayId)
+      // Monitor principal sempre abre como janela flutuante para não cobrir o controle
+      const display = rawDisplay && !this.displays.isPrimary(rawDisplay.id) ? rawDisplay : undefined
       const effective = display?.id
       if (cur && cur.displayId === effective && !force) continue
       if (cur && cur.displayId === effective && force) {
@@ -76,7 +78,8 @@ export class OutputManager extends EventEmitter {
   }
 
   private create(sc: ScreenConfig) {
-    const display = this.displays.find(sc.displayId)
+    const rawDisplay = this.displays.find(sc.displayId)
+    const display = rawDisplay && !this.displays.isPrimary(rawDisplay.id) ? rawDisplay : undefined
     const win = createOutputWindow(sc, display)
     this.windows.set(sc.id, { win, displayId: display?.id })
     win.on('closed', () => {

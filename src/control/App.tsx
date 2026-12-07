@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, FolderKanban, MonitorCheck, MonitorOff, MonitorPlay, Pencil, SlidersHorizontal } from 'lucide-react'
+import { Check, ExternalLink, FolderKanban, MonitorCheck, MonitorOff, MonitorPlay, SlidersHorizontal } from 'lucide-react'
+import { LIMITS } from '@/shared/engine'
 import { useHub, initControl, isElectron } from '@/store/hub'
 import { Library } from './Library'
 import { ScreenMap } from './ScreenMap'
@@ -90,6 +91,9 @@ export function App() {
     return loadLastProject(list) ? 'workspace' : 'projects'
   })
   const [settings, setSettings] = useState(false)
+  const [draftProjectName, setDraftProjectName] = useState(projectName)
+
+  useEffect(() => { setDraftProjectName(projectName) }, [projectName])
 
   useShortcuts(view === 'workspace' && !settings)
   useEffect(() => {
@@ -138,14 +142,26 @@ export function App() {
     setView('workspace')
   }
 
-  const handleDeleteProject = (id: string) => {
-    const next = projects.filter((p) => p.id !== id)
+  const handleSaveProjectList = (next: ProjectEntry[]) => {
     saveProjects(next)
     try {
-      if (localStorage.getItem(LAST_PROJECT_KEY) === id) {
+      const lastId = localStorage.getItem(LAST_PROJECT_KEY)
+      if (lastId && !next.some((p) => p.id === lastId)) {
         rememberLastProject(next[0]?.id ?? null)
       }
     } catch { /* ignore */ }
+  }
+
+  const commitProjectName = () => {
+    const clean = draftProjectName.trim().slice(0, LIMITS.projectName)
+    if (!clean) { setDraftProjectName(projectName); return }
+    if (clean !== projectName) {
+      useHub.getState().setProjectName(clean)
+      try {
+        const lastId = localStorage.getItem(LAST_PROJECT_KEY)
+        if (lastId) saveProjects(projects.map((p) => (p.id === lastId ? { ...p, name: clean, updatedAt: 'Agora' } : p)))
+      } catch { /* ignore */ }
+    }
   }
 
   const renderContent = () => {
@@ -164,9 +180,11 @@ export function App() {
         <Projects
           operator={operator}
           projects={projects}
+          canReturn={projects.length > 0}
           onCreate={handleCreateProject}
           onOpen={handleOpenProject}
-          onDelete={handleDeleteProject}
+          onSaveList={handleSaveProjectList}
+          onCancel={() => setView('workspace')}
           onEditOperator={() => setView('setup')}
         />
       )
@@ -181,17 +199,30 @@ export function App() {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
         <header className="flex items-center gap-3 px-1">
-          <label className="group flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 transition-colors focus-within:bg-panel hover:bg-panel">
+          <div className="flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1 transition-colors focus-within:bg-panel hover:bg-panel">
             <span className="text-sm text-muted">Projeto:</span>
             <input
               className="w-64 min-w-0 bg-transparent text-sm font-semibold outline-none"
               aria-label="Nome do projeto"
-              maxLength={120}
-              value={projectName}
-              onChange={(e) => useHub.getState().setProjectName(e.target.value)}
+              maxLength={LIMITS.projectName}
+              value={draftProjectName}
+              onChange={(e) => setDraftProjectName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { commitProjectName(); e.currentTarget.blur() }
+                if (e.key === 'Escape') { setDraftProjectName(projectName); e.currentTarget.blur() }
+              }}
             />
-            <Pencil size={13} className="reveal shrink-0 text-subtle" aria-hidden />
-          </label>
+            {draftProjectName.trim() !== projectName && (
+              <button
+                type="button"
+                className="btn btn-primary !px-2 !py-0.5 text-xs"
+                title="Salvar nome do projeto (Enter)"
+                onClick={commitProjectName}
+              >
+                <Check size={12} strokeWidth={2} /> Salvar
+              </button>
+            )}
+          </div>
 
           <div className="ml-auto flex items-center gap-2">
             <button className="btn btn-ghost" onClick={() => setView('projects')}><FolderKanban size={15} strokeWidth={1.75} /> Projetos</button>

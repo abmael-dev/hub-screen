@@ -8,6 +8,13 @@ import type {
 } from './types'
 import { SEED_GROUPS, SEED_LIBRARY, SEED_RUNDOWN, SEED_SCREENS } from './seed'
 
+export const LIMITS = {
+  screenName: 24,
+  screenDesc: 40,
+  groupName: 24,
+  projectName: 48
+} as const
+
 export interface AppState extends SharedState {
   controlledScreenId: string
   defaultTarget: ScreenTarget
@@ -31,6 +38,7 @@ export type Command =
   | { type: 'removeScreen'; id: string }
   | { type: 'saveGroup'; group: ScreenGroup }
   | { type: 'removeGroup'; id: string }
+  | { type: 'applySettings'; screens: ScreenConfig[]; groups?: ScreenGroup[]; projectName?: string }
   | { type: 'setRundownTarget'; itemId: string; target: ScreenTarget }
   | { type: 'setRundownScreen'; itemId: string; screenId: string; mediaId: string }
   | { type: 'addToRundown'; mediaId: string; target?: ScreenTarget; label?: string; subtitle?: string }
@@ -215,8 +223,12 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
     case 'setBackground':
       return { ...s, screens: s.screens.map((x) => (x.id === c.screenId ? { ...x, background: c.bg } : x)) }
 
-    case 'updateScreen':
-      return { ...s, screens: s.screens.map((x) => (x.id === c.id ? { ...x, ...c.patch, id: x.id } : x)) }
+    case 'updateScreen': {
+      const patch = { ...c.patch }
+      if (typeof patch.name === 'string') patch.name = patch.name.slice(0, LIMITS.screenName)
+      if (typeof patch.description === 'string') patch.description = patch.description.slice(0, LIMITS.screenDesc)
+      return { ...s, screens: s.screens.map((x) => (x.id === c.id ? { ...x, ...patch, id: x.id } : x)) }
+    }
 
     case 'addScreen': {
       const nextNum = s.screens.length === 0 ? 0 : s.screens.length
@@ -240,11 +252,40 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
     }
 
     case 'saveGroup': {
-      const exists = s.groups.some((x) => x.id === c.group.id)
-      return { ...s, groups: exists ? s.groups.map((x) => (x.id === c.group.id ? c.group : x)) : [...s.groups, c.group] }
+      const grp = { ...c.group, name: c.group.name.slice(0, LIMITS.groupName) }
+      const exists = s.groups.some((x) => x.id === grp.id)
+      return { ...s, groups: exists ? s.groups.map((x) => (x.id === grp.id ? grp : x)) : [...s.groups, grp] }
     }
 
     case 'removeGroup': return { ...s, groups: s.groups.filter((g) => g.id !== c.id) }
+
+    case 'applySettings': {
+      const nextScreens = c.screens.map((sc) => ({
+        ...sc,
+        name: (sc.name.trim() || 'Tela').slice(0, LIMITS.screenName),
+        description: sc.description.slice(0, LIMITS.screenDesc),
+        width: Math.min(7680, Math.max(320, Number(sc.width) || 1920)),
+        height: Math.min(4320, Math.max(240, Number(sc.height) || 1080))
+      }))
+      const validIds = new Set(nextScreens.map((x) => x.id))
+      const rawGroups = c.groups ?? s.groups
+      const nextGroups = rawGroups.map((g) => ({
+        ...g,
+        name: (g.name.trim() || 'Grupo').slice(0, LIMITS.groupName),
+        screenIds: g.screenIds.filter((id) => validIds.has(id))
+      }))
+      const live: Record<string, ScreenLive> = {}
+      for (const [id, l] of Object.entries(s.live)) {
+        if (validIds.has(id)) live[id] = l
+      }
+      const controlledScreenId = validIds.has(s.controlledScreenId)
+        ? s.controlledScreenId
+        : (nextScreens[0]?.id ?? '')
+      const projectName = typeof c.projectName === 'string'
+        ? c.projectName.slice(0, LIMITS.projectName)
+        : s.projectName
+      return { ...s, screens: nextScreens, groups: nextGroups, live, controlledScreenId, projectName }
+    }
 
     case 'setRundownTarget':
       return { ...s, rundown: s.rundown.map((r) => (r.id === c.itemId ? { ...r, target: c.target } : r)) }
@@ -332,7 +373,7 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
 
     case 'select': return { ...s, controlledScreenId: c.screenId }
     case 'setDefaultTarget': return { ...s, defaultTarget: c.target }
-    case 'setProjectName': return { ...s, projectName: c.name }
+    case 'setProjectName': return { ...s, projectName: c.name.slice(0, LIMITS.projectName) }
 
     default: return s
   }
