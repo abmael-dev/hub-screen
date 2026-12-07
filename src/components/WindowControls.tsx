@@ -18,7 +18,7 @@ export function WindowBar() {
   return (
     <div className="app-drag flex h-8 shrink-0 select-none items-center justify-between border-b border-line/70 bg-bg pl-3">
       <div className="flex items-center gap-2 text-xs text-subtle">
-        <img src="./favicon.png" alt="" className="h-4 w-4 rounded-sm object-cover" />
+        <img src="./favicon.png" alt="" className="h-4 w-4 object-contain" />
         <span className="font-medium text-muted">Hub Screen</span>
       </div>
       <div className="app-no-drag flex h-full items-center">

@@ -41,11 +41,11 @@ function BackgroundMenu({ screen }: { screen: ScreenConfig }) {
           <div className="menu-label !px-1">Fundo de espera · {screen.name}</div>
           <div className="grid grid-cols-3 gap-2">
             {BACKGROUND_PRESETS.map((p) => {
-              const active = screen.background.value === p.bg.value
+              const active = screen.background.type === p.bg.type && screen.background.value === p.bg.value
               return (
                 <button key={p.name} title={p.name} aria-label={p.name} aria-pressed={active} onClick={() => { setBackground(screen.id, p.bg); close() }}
                   className={`aspect-video overflow-hidden rounded-md border transition-colors ${active ? 'border-accent2 ring-1 ring-accent2' : 'border-line2 hover:border-accent2'}`}
-                  style={p.bg.type === 'logo' ? { background: 'center / cover url(./logo.png)' } : { background: p.bg.value }} />
+                  style={p.bg.type === 'logo' ? { background: '#000 center / 55% no-repeat url(./logo.png)' } : { background: p.bg.value }} />
               )
             })}
           </div>

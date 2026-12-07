@@ -48,7 +48,7 @@ export class DisplayManager extends EventEmitter {
       } else {
         this.state.dispatch({
           type: 'addScreen',
-          screen: { name: `Tela ${s.screens.length + 1}`, description: d.label || 'Projetor', displayId: d.id, width, height }
+          screen: { name: `Tela ${Math.max(1, s.screens.length)}`, description: d.label || 'Projetor', displayId: d.id, width, height }
         })
       }
     }

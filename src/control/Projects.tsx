@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   ArrowRight, ArrowUpRight, Briefcase, CalendarRange, Clock, FilePlus2,
-  FolderOpen, GraduationCap, HardDrive, Heart, SlidersHorizontal, Trash2, User
+  FolderOpen, GraduationCap, Heart, SlidersHorizontal, Trash2, User
 } from 'lucide-react'
 import type { OperatorProfile } from './Setup'
 
@@ -13,51 +13,16 @@ export interface ProjectEntry {
 }
 
 const TEMPLATES = [
-  {
-    id: 'formatura', label: 'Formatura', desc: 'Abertura, vídeos, juramento e homenagens',
-    icon: GraduationCap,
-    thumb: 'linear-gradient(135deg,#1d2842 0%,#304470 100%)',
-    badge: 'bg-white/8 text-fg border-line2'
-  },
-  {
-    id: 'corporativo', label: 'Corporativo', desc: 'Palestras, painéis e avisos',
-    icon: Briefcase,
-    thumb: 'linear-gradient(135deg,#162838 0%,#264a66 100%)',
-    badge: 'bg-white/8 text-fg border-line2'
-  },
-  {
-    id: 'evento', label: 'Evento / Culto', desc: 'Slides, letras, vídeos e roteiro',
-    icon: CalendarRange,
-    thumb: 'linear-gradient(135deg,#252236 0%,#3d3659 100%)',
-    badge: 'bg-white/8 text-fg border-line2'
-  },
-  {
-    id: 'casamento', label: 'Casamento', desc: 'Fotos, retrospectiva e fundo de espera',
-    icon: Heart,
-    thumb: 'linear-gradient(135deg,#38202a 0%,#5e3444 100%)',
-    badge: 'bg-white/8 text-fg border-line2'
-  },
-  {
-    id: 'branco', label: 'Em branco', desc: 'Começar do zero',
-    icon: FilePlus2,
-    thumb: 'linear-gradient(135deg,#1d2028 0%,#2c313d 100%)',
-    badge: 'bg-white/8 text-muted border-line'
-  }
+  { id: 'formatura', label: 'Formatura', desc: 'Abertura, vídeos, juramento e homenagens', icon: GraduationCap },
+  { id: 'corporativo', label: 'Corporativo', desc: 'Palestras, painéis e avisos', icon: Briefcase },
+  { id: 'evento', label: 'Evento / Culto', desc: 'Slides, letras, vídeos e roteiro', icon: CalendarRange },
+  { id: 'casamento', label: 'Casamento', desc: 'Fotos, retrospectiva e fundo de espera', icon: Heart },
+  { id: 'branco', label: 'Em branco', desc: 'Começar do zero', icon: FilePlus2 }
 ] as const
 
 function findTemplate(tpl: string) {
   const norm = tpl.toLowerCase()
   return TEMPLATES.find((t) => t.id === norm || t.label.toLowerCase() === norm) ?? TEMPLATES[4]
-}
-
-function toFileSlug(name: string) {
-  const slug = name
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-  return `${slug || 'projeto'}.hubscreen`
 }
 
 interface Props {
@@ -85,7 +50,7 @@ export function Projects({ operator, projects, onCreate, onOpen, onDelete, onEdi
       <div className="w-full max-w-5xl space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-4 px-1">
           <div className="flex items-center gap-3">
-            <img src="./favicon.png" alt="" className="h-9 w-9 rounded-lg object-cover ring-1 ring-white/10" />
+            <img src="./favicon.png" alt="" className="h-9 w-9 object-contain" />
             <div>
               <span className="text-lg font-bold tracking-tight">Hub Screen</span>
               <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -171,7 +136,6 @@ export function Projects({ operator, projects, onCreate, onOpen, onDelete, onEdi
               {projects.map((p) => {
                 const tpl = findTemplate(p.template)
                 const TplIcon = tpl.icon
-                const fileName = toFileSlug(p.name)
                 return (
                   <div
                     key={p.id}
@@ -179,32 +143,16 @@ export function Projects({ operator, projects, onCreate, onOpen, onDelete, onEdi
                     role="button"
                     onClick={() => onOpen(p)}
                     onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); onOpen(p) } }}
-                    className="group relative flex cursor-pointer items-center gap-3.5 rounded-xl border border-line/80 bg-panel2 p-3 outline-none transition-[border-color,background-color] hover:border-line2 hover:bg-panel3/80 focus-visible:border-accent2"
+                    className="group relative flex cursor-pointer items-center gap-3.5 rounded-xl border border-line/80 bg-panel2 px-4 py-3 outline-none transition-[border-color,background-color] hover:border-line2 hover:bg-panel3/80 focus-visible:border-accent2"
                   >
-                    {/* Miniatura temática 16:10 */}
-                    <div
-                      className="relative grid h-14 w-[4.75rem] shrink-0 place-items-center overflow-hidden rounded-lg ring-1 ring-white/10"
-                      style={{ background: tpl.thumb }}
-                    >
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" aria-hidden />
-                      <TplIcon size={20} strokeWidth={1.75} className="relative text-white drop-shadow" aria-hidden />
-                    </div>
+                    <TplIcon size={18} strokeWidth={1.75} className="shrink-0 text-muted transition-colors group-hover:text-white" aria-hidden />
 
                     {/* Informações principais */}
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-semibold text-white">{p.name}</span>
-                        <span className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${tpl.badge}`}>
-                          {tpl.label}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
+                      <div className="truncate text-sm font-semibold text-white">{p.name}</div>
+                      <div className="mt-1 flex items-center text-xs text-muted">
                         <span className="inline-flex items-center gap-1">
                           <Clock size={11} strokeWidth={1.75} className="text-subtle" aria-hidden /> {p.updatedAt}
-                        </span>
-                        <span className="inline-flex min-w-0 items-center gap-1 truncate font-mono text-[11px] text-subtle" title={`${operator.projectsDir}/${fileName}`}>
-                          <HardDrive size={11} strokeWidth={1.75} className="shrink-0" aria-hidden />
-                          <span className="truncate">{fileName}</span>
                         </span>
                       </div>
                     </div>

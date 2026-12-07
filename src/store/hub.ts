@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import {
   applyCommand, createInitialState, toAppState, toPersisted, uid, type AppState, type Command
 } from '@/shared/engine'
-import { hydrateSeedLibrary } from '@/shared/seed'
+import { hydrateScreens, hydrateSeedLibrary } from '@/shared/seed'
 import type { DisplayInfo } from '@/shared/hub-api'
 import type { IdleBackground, MediaItem, MediaKind, ScreenConfig, ScreenGroup, ScreenTarget } from '@/shared/types'
 
@@ -209,7 +209,12 @@ export function initControl(): () => void {
     const saved = localStorage.getItem(LS_KEY)
     if (saved) {
       const parsed = JSON.parse(saved) as AppState
-      useHub.setState({ ...createInitialState(), ...parsed, library: hydrateSeedLibrary(parsed.library ?? []) })
+      useHub.setState({
+        ...createInitialState(),
+        ...parsed,
+        screens: hydrateScreens(parsed.screens ?? createInitialState().screens),
+        library: hydrateSeedLibrary(parsed.library ?? [])
+      })
     }
   } catch { /* ignore */ }
   useHub.setState({ ready: true })

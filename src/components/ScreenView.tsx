@@ -20,7 +20,7 @@ export function IdleLayer({ bg }: { bg: IdleBackground }) {
   if (bg.type === 'logo') {
     return (
       <div className="absolute inset-0 bg-black">
-        <img src="./logo.png" alt="Logo" className="h-full w-full object-cover" />
+        <img src="./logo.png" alt="Logo" className="h-full w-full object-contain p-[14%]" />
       </div>
     )
   }

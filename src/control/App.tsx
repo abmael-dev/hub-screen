@@ -127,6 +127,8 @@ export function App() {
     saveProjects([entry, ...projects])
     rememberLastProject(entry.id)
     useHub.getState().setProjectName(name)
+    useHub.getState().clearRundown()
+    useHub.getState().clear({ type: 'all' })
     setView('workspace')
   }
 

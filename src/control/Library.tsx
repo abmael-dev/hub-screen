@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
 import { FileText, Film, GripVertical, Image as ImageIcon, ListPlus, Plus, Presentation, Repeat, Search, SendHorizontal, Trash2, Type, Upload } from 'lucide-react'
 import type { MediaItem, MediaKind, ScreenTarget } from '@/shared/types'
-import { SEED_LIBRARY } from '@/shared/seed'
+import { BUILTIN_MEDIA_IDS, sortLibraryUserFirst } from '@/shared/seed'
 import { isElectron, kindLabel, targetLabel, useHub } from '@/store/hub'
 import { Modal, Popover } from '@/components/ui'
 
-const BUILTIN_IDS = new Set(SEED_LIBRARY.map((m) => m.id))
+const BUILTIN_IDS = BUILTIN_MEDIA_IDS
 
 const TABS: { kind: MediaKind; label: string; icon: typeof Film }[] = [
   { kind: 'slide', label: 'Slides', icon: Presentation },
@@ -72,7 +72,7 @@ export function Library() {
   const [newText, setNewText] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const items = library.filter((m) => m.kind === tab && m.title.toLowerCase().includes(q.toLowerCase()))
+  const items = sortLibraryUserFirst(library.filter((m) => m.kind === tab && m.title.toLowerCase().includes(q.toLowerCase())))
   const tabLabel = TABS.find((t) => t.kind === tab)!.label
   const countOf = (k: MediaKind) => library.filter((m) => m.kind === k).length
   const openImport = () => { if (isElectron) void importDialog(); else fileRef.current?.click() }

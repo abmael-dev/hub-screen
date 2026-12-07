@@ -71,11 +71,11 @@ export function Settings({ onClose }: { onClose: () => void }) {
                 <div className="mb-1.5 text-xs text-muted">Fundo de espera</div>
                 <div className="flex flex-wrap gap-2">
                   {BACKGROUND_PRESETS.map((p) => {
-                    const active = s.background.value === p.bg.value
+                    const active = s.background.type === p.bg.type && s.background.value === p.bg.value
                     return (
                       <button key={p.name} title={p.name} aria-label={p.name} aria-pressed={active} onClick={() => setBackground(s.id, p.bg)}
                         className={`h-9 w-16 cursor-pointer rounded-md border transition-colors ${active ? 'border-accent2 ring-1 ring-accent2' : 'border-line2 hover:border-accent2'}`}
-                        style={p.bg.type === 'logo' ? { background: 'center / cover url(./logo.png)' } : { background: p.bg.value }} />
+                        style={p.bg.type === 'logo' ? { background: '#000 center / 55% no-repeat url(./logo.png)' } : { background: p.bg.value }} />
                     )
                   })}
                 </div>

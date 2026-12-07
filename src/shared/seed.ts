@@ -1,21 +1,18 @@
 import type { IdleBackground, MediaItem, RundownItem, ScreenConfig, ScreenGroup } from './types'
 
 export const BACKGROUND_PRESETS: { name: string; bg: IdleBackground }[] = [
-  { name: 'Aurora', bg: { type: 'gradient', value: 'linear-gradient(135deg,#b4659a 0%,#6d5bd0 45%,#0d3fbf 75%,#0a2a38 100%)' } },
-  { name: 'Pôr do sol', bg: { type: 'gradient', value: 'linear-gradient(160deg,#0a1f44 0%,#1d3f8f 45%,#ff7a59 100%)' } },
-  { name: 'Floresta', bg: { type: 'gradient', value: 'linear-gradient(135deg,#0b3d2e 0%,#1f7a4d 55%,#8bd13f 100%)' } },
-  { name: 'Noite', bg: { type: 'gradient', value: 'linear-gradient(160deg,#0b0b14 0%,#1a1740 100%)' } },
+  { name: 'Logo Hub Screen', bg: { type: 'logo', value: '#000000' } },
   { name: 'Preto', bg: { type: 'color', value: '#000000' } },
-  { name: 'Branco', bg: { type: 'color', value: '#f4f5f8' } },
-  { name: 'Logo Hub Screen', bg: { type: 'logo', value: 'linear-gradient(135deg,#b4659a 0%,#6d5bd0 40%,#0d3fbf 70%,#ff7a59 100%)' } }
+  { name: 'Grafite', bg: { type: 'color', value: '#111318' } },
+  { name: 'Branco', bg: { type: 'color', value: '#f4f5f8' } }
 ]
 
 const g = (a: string, b: string, deg = 135) => `linear-gradient(${deg}deg,${a},${b})`
 
 export const SEED_SCREENS: ScreenConfig[] = [
-  { id: 'tela-1', name: 'Tela 1', description: 'Data show esquerdo', width: 1920, height: 1080, role: 'projection', enabled: true, background: BACKGROUND_PRESETS[0].bg },
-  { id: 'tela-2', name: 'Tela 2', description: 'Data show direito', width: 1920, height: 1080, role: 'projection', enabled: true, background: BACKGROUND_PRESETS[1].bg },
-  { id: 'tela-3', name: 'Tela 3', description: 'Painel lateral', width: 1280, height: 720, role: 'projection', enabled: true, background: BACKGROUND_PRESETS[6].bg }
+  { id: 'tela-1', name: 'Tela principal', description: 'Monitor do computador', width: 1920, height: 1080, role: 'projection', enabled: true, background: BACKGROUND_PRESETS[0].bg },
+  { id: 'tela-2', name: 'Tela 1', description: 'Data show esquerdo', width: 1920, height: 1080, role: 'projection', enabled: true, background: BACKGROUND_PRESETS[0].bg },
+  { id: 'tela-3', name: 'Tela 2', description: 'Data show direito', width: 1280, height: 720, role: 'projection', enabled: true, background: BACKGROUND_PRESETS[1].bg }
 ]
 
 export const SEED_GROUPS: ScreenGroup[] = [
@@ -25,7 +22,7 @@ export const SEED_GROUPS: ScreenGroup[] = [
 export const SEED_LIBRARY: MediaItem[] = [
   {
     id: 's-boasvindas', kind: 'slide', title: 'Boas-vindas ao Evento', gradient: g('#4c2fd1', '#2a1a7a'),
-    src: './media/cena-palco.svg',
+    src: './media/cena-palco.jpg',
     pages: [
       { title: 'Sejam Bem-Vindos', subtitle: 'Auditório Principal · O evento começará em instantes' },
       { title: 'Formatura de Engenharia 2026', subtitle: 'Turma Eng. Civil · Famílias, amigos e convidados' }
@@ -70,7 +67,8 @@ export const SEED_LIBRARY: MediaItem[] = [
   { id: 'i-silencio', kind: 'image', title: 'Aviso – Modo Silencioso', gradient: g('#1e1b4b', '#6366f1', 150), src: './media/util-silencio.svg' },
   { id: 'i-wifi', kind: 'image', title: 'Aviso – Wi-Fi do Evento', gradient: g('#0f2942', '#38bdf8', 150), src: './media/util-wifi.svg' },
   { id: 'i-calibracao', kind: 'image', title: 'Calibração de Projetor 16:9', gradient: g('#12141a', '#22c55e', 150), src: './media/util-calibracao.svg' },
-  { id: 'i-palco', kind: 'image', title: 'Palco Cênico', gradient: g('#2b0f5a', '#c13cff', 160), src: './media/cena-palco.svg' },
+  { id: 'i-formatura', kind: 'image', title: 'Auditório de Formatura', gradient: g('#131b36', '#4664ff', 160), src: './media/cena-formatura.jpg' },
+  { id: 'i-palco', kind: 'image', title: 'Palco Cênico', gradient: g('#2b0f5a', '#c13cff', 160), src: './media/cena-palco.jpg' },
   { id: 'i-estudio', kind: 'image', title: 'Estúdio Broadcast', gradient: g('#0a1228', '#38bdf8', 145), src: './media/cena-estudio.svg' },
   { id: 'i-skyline', kind: 'image', title: 'Skyline Noturno', gradient: g('#0c1229', '#582b5c', 160), src: './media/cena-skyline.svg' },
   { id: 'i-logo', kind: 'image', title: 'Brasão da Turma', gradient: g('#102a5c', '#1d6fd1'), src: './media/cena-brasao.svg' },
@@ -95,15 +93,45 @@ export const SEED_LIBRARY: MediaItem[] = [
   }
 ]
 
-export const SEED_RUNDOWN: RundownItem[] = [
-  { id: 'r1', label: 'Abertura', subtitle: 'Slide de boas-vindas', mediaId: 's-boasvindas', target: { type: 'all' } },
-  { id: 'r2', label: 'Trajetória da turma', subtitle: 'Slides', mediaId: 's-trajetoria', target: { type: 'screen', screenId: 'tela-2' } },
-  { id: 'r3', label: 'Vídeo de memórias', subtitle: 'Vídeo', mediaId: 'v-memorias', target: { type: 'screen', screenId: 'tela-1' } },
-  { id: 'r4', label: 'Homenagem aos professores', subtitle: 'Vídeo', mediaId: 'v-homenagem', target: { type: 'all' } },
-  { id: 'r5', label: 'Juramento', subtitle: 'Texto', mediaId: 't-juramento', target: { type: 'group', groupId: 'g-datashows' } },
-  { id: 'r6', label: 'Discurso do orador', subtitle: 'Texto', mediaId: 't-discurso', target: { type: 'screen', screenId: 'tela-2' } },
-  { id: 'r7', label: 'Finalização', subtitle: 'Slide', mediaId: 's-agradecimentos', target: { type: 'all' } }
-]
+export const SEED_RUNDOWN: RundownItem[] = []
+
+export const BUILTIN_MEDIA_IDS = new Set(SEED_LIBRARY.map((m) => m.id))
+
+/** Garante que mídias importadas/criadas pelo usuário fiquem sempre no topo, antes da biblioteca padrão. */
+export function sortLibraryUserFirst(items: MediaItem[]): MediaItem[] {
+  const userItems: MediaItem[] = []
+  const builtinItems: MediaItem[] = []
+  for (const m of items) {
+    if (BUILTIN_MEDIA_IDS.has(m.id)) builtinItems.push(m)
+    else userItems.push(m)
+  }
+  return [...userItems, ...builtinItems]
+}
+
+/** Remove fundos de espera em gradiente antigos e atualiza a nomenclatura padrão (Tela principal, Tela 1, Tela 2…). */
+export function hydrateScreens(saved: ScreenConfig[]): ScreenConfig[] {
+  const isLegacyDefault =
+    saved.length >= 3 &&
+    saved[0].id === 'tela-1' && saved[0].name === 'Tela 1' && saved[0].description === 'Data show esquerdo' &&
+    saved[1].id === 'tela-2' && saved[1].name === 'Tela 2' && saved[1].description === 'Data show direito' &&
+    saved[2].id === 'tela-3' && saved[2].name === 'Tela 3' && saved[2].description === 'Painel lateral'
+
+  return saved.map((s, idx) => {
+    let next = s
+    if (isLegacyDefault) {
+      if (idx === 0) next = { ...next, name: 'Tela principal', description: 'Monitor do computador' }
+      else if (idx === 1) next = { ...next, name: 'Tela 1', description: 'Data show esquerdo' }
+      else if (idx === 2) next = { ...next, name: 'Tela 2', description: 'Data show direito' }
+    }
+    if (next.background.type === 'gradient') {
+      return { ...next, background: BACKGROUND_PRESETS[0].bg }
+    }
+    if (next.background.type === 'logo' && next.background.value.includes('gradient')) {
+      return { ...next, background: BACKGROUND_PRESETS[0].bg }
+    }
+    return next
+  })
+}
 
 /** Atualiza itens de demonstração antigos (sem arquivo) com as mídias reais da biblioteca padrão. */
 export function hydrateSeedLibrary(saved: MediaItem[]): MediaItem[] {
@@ -118,5 +146,5 @@ export function hydrateSeedLibrary(saved: MediaItem[]): MediaItem[] {
     return item
   })
   const missingSeeds = SEED_LIBRARY.filter((m) => m.src && !existingIds.has(m.id))
-  return missingSeeds.length ? [...updated, ...missingSeeds] : updated
+  return sortLibraryUserFirst(missingSeeds.length ? [...updated, ...missingSeeds] : updated)
 }

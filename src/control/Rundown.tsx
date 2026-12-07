@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ChevronDown, GripVertical, Play, Repeat, RotateCcw, SkipBack, SkipForward, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { ChevronDown, GripVertical, ListPlus, Play, Plus, Repeat, RotateCcw, SkipBack, SkipForward, SlidersHorizontal, Trash2 } from 'lucide-react'
 import type { MediaItem, RundownItem, ScreenConfig } from '@/shared/types'
 import { isElectron, resolveTarget, targetLabel, useHub } from '@/store/hub'
 import { CLEAR_VALUE, MediaPicker } from '@/components/MediaPicker'
@@ -203,9 +203,21 @@ export function Rundown() {
         })}
 
         {rundown.length === 0 && (
-          <div className="px-4 py-12 text-center">
-            <p className="text-sm text-muted">Seu roteiro está vazio.</p>
-            <p className="mt-1 text-xs text-subtle">Arraste mídias da biblioteca ou clique em Configurar.</p>
+          <div className="flex h-full min-h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-line2/80 bg-bg/40 px-6 py-10 text-center">
+            <div className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-accent/15 text-accent2 ring-1 ring-accent/25">
+              <ListPlus size={20} strokeWidth={1.75} aria-hidden />
+            </div>
+            <h3 className="text-sm font-semibold text-fg">Crie um novo roteiro</h3>
+            <p className="mt-1.5 max-w-[230px] text-xs leading-relaxed text-muted">
+              Organize a sequência da sua apresentação adicionando etapas ou arrastando mídias da biblioteca.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary mt-4"
+              onClick={() => setEditorOpen(true)}
+            >
+              <Plus size={14} strokeWidth={2} /> Criar roteiro
+            </button>
           </div>
         )}
       </div>

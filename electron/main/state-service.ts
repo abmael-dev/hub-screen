@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events'
 import {
   applyCommand, createInitialState, toAppState, toPersisted, type AppState, type Command
 } from '../../src/shared/engine'
-import { hydrateSeedLibrary } from '../../src/shared/seed'
+import { hydrateScreens, hydrateSeedLibrary } from '../../src/shared/seed'
 import { loadState, saveStateDebounced } from './persistence'
 
 /**
@@ -15,8 +15,10 @@ export class StateService extends EventEmitter {
   async init() {
     const saved = await loadState()
     if (saved) {
+      const initial = createInitialState()
+      const screens = hydrateScreens(saved.screens ?? initial.screens)
       const library = hydrateSeedLibrary(saved.library ?? [])
-      this.state = { ...createInitialState(), ...saved, library, live: {}, cursor: -1, globalBlackout: false }
+      this.state = { ...initial, ...saved, screens, library, live: {}, cursor: -1, globalBlackout: false }
     }
   }
 

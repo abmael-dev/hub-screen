@@ -219,8 +219,10 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
       return { ...s, screens: s.screens.map((x) => (x.id === c.id ? { ...x, ...c.patch, id: x.id } : x)) }
 
     case 'addScreen': {
+      const nextNum = s.screens.length === 0 ? 0 : s.screens.length
+      const defaultName = nextNum === 0 ? 'Tela principal' : `Tela ${nextNum}`
       const sc: ScreenConfig = {
-        id: `tela-${uid()}`, name: `Tela ${s.screens.length + 1}`, description: 'Nova saída', width: 1920, height: 1080,
+        id: `tela-${uid()}`, name: defaultName, description: nextNum === 0 ? 'Monitor do computador' : 'Nova saída', width: 1920, height: 1080,
         role: 'projection', enabled: true, background: SEED_SCREENS[0].background, ...c.screen
       }
       return { ...s, screens: [...s.screens, sc] }
@@ -306,7 +308,7 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
     case 'nextRundown': return s.cursor < s.rundown.length - 1 ? goRundown(s, s.cursor + 1, now) : s
     case 'prevRundown': return s.cursor > 0 ? goRundown(s, s.cursor - 1, now) : s
 
-    case 'addMedia': return { ...s, library: [...s.library, ...c.items] }
+    case 'addMedia': return { ...s, library: [...c.items, ...s.library] }
     case 'updateMedia': return { ...s, library: s.library.map((m) => (m.id === c.id ? { ...m, ...c.patch, id: m.id } : m)) }
     case 'removeMedia': {
       if (SEED_LIBRARY.some((m) => m.id === c.id)) return s
@@ -325,7 +327,7 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
     case 'addText': {
       const texts = c.raw.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)
       if (!texts.length) return s
-      return { ...s, library: [...s.library, { id: uid(), kind: 'text', title: c.title, gradient: 'linear-gradient(135deg,#222a4a,#3b2f7a)', texts }] }
+      return { ...s, library: [{ id: uid(), kind: 'text', title: c.title, gradient: 'linear-gradient(135deg,#222a4a,#3b2f7a)', texts }, ...s.library] }
     }
 
     case 'select': return { ...s, controlledScreenId: c.screenId }

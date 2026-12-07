@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, ChevronDown, Eraser, FileText, Film, Image as ImageIcon, Minus, Presentation, Repeat, Upload } from 'lucide-react'
 import type { MediaItem, MediaKind } from '@/shared/types'
+import { sortLibraryUserFirst } from '@/shared/seed'
 import { Popover } from './ui'
 
 export const CLEAR_VALUE = '__clear__'
@@ -58,7 +59,7 @@ export function MediaPicker({
           ? 'Manter atual'
           : 'Escolher mídia…'
 
-  const items = library.filter((m) => m.kind === tab)
+  const items = sortLibraryUserFirst(library.filter((m) => m.kind === tab))
 
   return (
     <Popover

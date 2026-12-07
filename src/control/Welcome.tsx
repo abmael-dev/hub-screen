@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, CheckCircle2, Info, Monitor, MonitorOff, Plus, RefreshCw } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Info, Monitor, MonitorOff, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { isElectron, useHub } from '@/store/hub'
 import type { ScreenConfig } from '@/shared/types'
 
@@ -46,7 +46,7 @@ export function Welcome({ onContinue }: Props) {
         <section className="panel flex flex-col justify-between p-6" aria-label="Configuração inicial">
           <div>
             <div className="mb-5 flex items-center gap-3">
-              <img src="./favicon.png" alt="" className="h-10 w-10 rounded-lg object-cover ring-1 ring-white/10" />
+              <img src="./favicon.png" alt="" className="h-10 w-10 object-contain" />
               <div>
                 <h1 className="text-xl font-bold leading-tight">Configurar telas</h1>
                 <p className="mt-0.5 text-xs text-muted">Conecte seus projetores e gerencie suas saídas</p>
@@ -127,8 +127,20 @@ export function Welcome({ onContinue }: Props) {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-sm font-semibold">
-                        {s.name} — <span className="tabular-nums">{st.connected ? `${s.width}×${s.height}` : 'Desconectada'}</span>
+                      <label className="group/name flex min-w-0 items-center gap-1.5 rounded-md border border-transparent px-1.5 py-0.5 -ml-1.5 transition-colors hover:border-line2 hover:bg-bg/60 focus-within:border-accent/60 focus-within:bg-bg">
+                        <input
+                          type="text"
+                          maxLength={60}
+                          aria-label={`Nome da tela ${s.name}`}
+                          placeholder="Nome da tela"
+                          value={s.name}
+                          onChange={(e) => updateScreen(s.id, { name: e.target.value })}
+                          className="w-36 min-w-0 bg-transparent text-sm font-semibold text-white outline-none placeholder:text-subtle sm:w-44"
+                        />
+                        <Pencil size={12} strokeWidth={1.75} className="shrink-0 text-subtle opacity-60 transition-opacity group-hover/name:opacity-100 group-focus-within/name:text-accent2 group-focus-within/name:opacity-100" aria-hidden />
+                      </label>
+                      <span className="text-xs tabular-nums text-muted">
+                        {st.connected ? `${s.width}×${s.height}` : 'Desconectada'}
                       </span>
                       <span
                         className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
@@ -138,7 +150,7 @@ export function Welcome({ onContinue }: Props) {
                         {st.label}
                       </span>
                     </div>
-                    <div className="truncate text-xs text-muted">{s.description}</div>
+                    <div className="mt-0.5 truncate text-xs text-muted">{s.description}</div>
                   </div>
 
                   {isElectron && (
