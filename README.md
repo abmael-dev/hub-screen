@@ -12,11 +12,14 @@ Aplicativo desktop local para **controle de projeção em múltiplas telas** (pr
 
 ## Download e instalação (Windows)
 
-1. Acesse a aba **[Releases](https://github.com/abmael-dev/hub_screen/releases)** deste repositório.
-2. Baixe a opção desejada para Windows (x64):
-   - **Instalador:** `Hub Screen Setup 0.1.0.exe` (instala no computador, cria atalhos e desinstalador).
-   - **Portátil:** `Hub Screen 0.1.0.exe` (executa direto, sem precisar instalar).
-3. Na primeira execução, caso o Windows SmartScreen exiba um alerta por ser um build sem certificado digital, clique em **Mais informações** → **Executar assim mesmo**.
+Baixe diretamente a versão **v0.1.0** para Windows (x64):
+
+- **[Baixar Instalador — Hub Screen Setup 0.1.0.exe](https://github.com/abmael-dev/hub_screen/releases/download/v0.1.0/Hub.Screen.Setup.0.1.0.exe)** *(instala no computador, cria atalhos e desinstalador)*
+- **[Baixar Portátil — Hub Screen 0.1.0.exe](https://github.com/abmael-dev/hub_screen/releases/download/v0.1.0/Hub.Screen.0.1.0.exe)** *(executa direto, sem precisar instalar)*
+
+Você também pode ver todas as versões na aba **[Releases](https://github.com/abmael-dev/hub_screen/releases/latest)**.
+
+> **Nota:** Na primeira execução, caso o Windows SmartScreen exiba um alerta por ser um build sem certificado digital, clique em **Mais informações** → **Executar assim mesmo**.
 
 ## Rodar ou gerar o instalador localmente
 
