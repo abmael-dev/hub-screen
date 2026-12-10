@@ -13,10 +13,16 @@ win:
     - portable
 nsis:
   oneClick: false
+  perMachine: false
   allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  include: resources/installer.nsh
   installerIcon: resources/icon.ico
   uninstallerIcon: resources/icon.ico
-  installerHeaderIcon: resources/icon.ico
+  installerHeader: resources/installerHeader.bmp
+  installerSidebar: resources/installerSidebar.bmp
+  uninstallerSidebar: resources/installerSidebar.bmp
 mac:
   target:
     - dmg
