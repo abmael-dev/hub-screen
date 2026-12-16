@@ -21,8 +21,6 @@ nsis:
   installerIcon: resources/icon.ico
   uninstallerIcon: resources/icon.ico
   installerHeader: resources/installerHeader.bmp
-  installerSidebar: resources/installerSidebar.bmp
-  uninstallerSidebar: resources/installerSidebar.bmp
 mac:
   target:
     - dmg
