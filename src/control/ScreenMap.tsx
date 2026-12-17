@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Eraser, ExternalLink, FileText, Film, ImageIcon, ChevronLeft, ChevronRight, MonitorOff, MonitorUp, Palette, Presentation, Repeat, Volume2, VolumeX } from 'lucide-react'
+import { Eraser, ExternalLink, FileText, Film, ImageIcon, ChevronLeft, ChevronRight, MonitorOff, MonitorUp, Palette, Presentation, Repeat, Volume1, Volume2, VolumeX } from 'lucide-react'
 import type { ScreenConfig, ScreenTarget } from '@/shared/types'
 import { BACKGROUND_PRESETS } from '@/shared/seed'
 import { resolveTarget, targetLabel, useHub } from '@/store/hub'
@@ -68,7 +68,7 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
   const library = useHub((s) => s.library)
   const globalBlackout = useHub((s) => s.globalBlackout)
   const selected = useHub((s) => s.controlledScreenId === screen.id)
-  const { select, send, toggleBlackout, toggleAudio, clear, step } = useHub.getState()
+  const { select, send, toggleBlackout, toggleAudio, setVolume, clear, step } = useHub.getState()
   const media = library.find((m) => m.id === live?.mediaId)
   const len = media?.pages?.length ?? media?.texts?.length ?? 0
 
@@ -193,20 +193,52 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
                   <KindIcon size={12} strokeWidth={1.75} className="shrink-0 text-accent2" aria-hidden />
                   <span className="truncate text-fg">{media.title}</span>
                   {media.loop && <Repeat size={11} strokeWidth={2} className="shrink-0 text-accent2" aria-label="Em repetição" />}
-                  {media.kind === 'video' && (
-                    <button
-                      type="button"
-                      className={`ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] transition-colors ${
-                        live?.audio ? 'text-muted hover:bg-panel3 hover:text-white' : 'bg-danger/15 text-[#f48b95] hover:bg-danger/25'
-                      }`}
-                      aria-pressed={!!live?.audio}
-                      title={live?.audio ? 'Silenciar esta tela' : 'Ativar som nesta tela'}
-                      onClick={(e) => { e.stopPropagation(); toggleAudio(screen.id) }}
-                    >
-                      {live?.audio ? <Volume2 size={12} strokeWidth={1.75} /> : <VolumeX size={12} strokeWidth={1.75} />}
-                      <span>{live?.audio ? 'Som' : 'Mudo'}</span>
-                    </button>
-                  )}
+                  {media.kind === 'video' && (() => {
+                    const rawVol = live?.volume ?? 1
+                    const hasAudio = !!live?.audio && rawVol > 0
+                    const vol = hasAudio ? rawVol : 0
+                    const pct = Math.round(vol * 100)
+                    const VolIcon = !hasAudio ? VolumeX : vol < 0.5 ? Volume1 : Volume2
+                    return (
+                      <div
+                        className="group/vol relative ml-auto shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                        onWheel={(e) => {
+                          e.preventDefault()
+                          const delta = e.deltaY < 0 ? 0.05 : -0.05
+                          setVolume(screen.id, Math.round(Math.min(1, Math.max(0, vol + delta)) * 100) / 100)
+                        }}
+                      >
+                        <div className="pointer-events-none absolute bottom-full right-0 z-30 translate-y-1 pb-2 opacity-0 transition-all duration-150 group-hover/vol:pointer-events-auto group-hover/vol:translate-y-0 group-hover/vol:opacity-100 group-focus-within/vol:pointer-events-auto group-focus-within/vol:translate-y-0 group-focus-within/vol:opacity-100">
+                          <div className="flex flex-col items-center gap-2 rounded-xl border border-line2 bg-panel2 px-2.5 py-3 shadow-xl">
+                            <span className="text-[11px] font-medium tabular-nums text-fg">{pct}%</span>
+                            <input
+                              type="range"
+                              aria-label={`Volume da ${screen.name}`}
+                              min={0}
+                              max={100}
+                              step={1}
+                              value={pct}
+                              onChange={(e) => setVolume(screen.id, Number(e.target.value) / 100)}
+                              className="h-24 w-1.5 cursor-pointer accent-[var(--color-accent)] [direction:rtl] [writing-mode:vertical-lr]"
+                            />
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] transition-colors ${
+                            hasAudio ? 'text-muted hover:bg-panel3 hover:text-white' : 'bg-danger/15 text-[#f48b95] hover:bg-danger/25'
+                          }`}
+                          aria-pressed={hasAudio}
+                          title={hasAudio ? `Volume: ${pct}% · clique para silenciar` : 'Ativar som nesta tela'}
+                          onClick={() => toggleAudio(screen.id)}
+                        >
+                          <VolIcon size={12} strokeWidth={1.75} />
+                          <span>{hasAudio ? (pct < 100 ? `${pct}%` : 'Som') : 'Mudo'}</span>
+                        </button>
+                      </div>
+                    )
+                  })()}
                 </>
               )
             })()

@@ -31,6 +31,7 @@ export type Command =
   | { type: 'step'; screenId: string; delta: number }
   | { type: 'togglePlay'; screenId: string }
   | { type: 'toggleAudio'; screenId: string }
+  | { type: 'setVolume'; screenId: string; volume: number }
   | { type: 'toggleLoop'; mediaId: string }
   | { type: 'seek'; screenId: string; sec: number }
   | { type: 'setBackground'; screenId: string; bg: IdleBackground }
@@ -111,12 +112,12 @@ export function kindLabel(k: MediaKind) {
   return { slide: 'Slides', video: 'Vídeo', image: 'Imagem', text: 'Texto' }[k]
 }
 
-const emptyLive = (): ScreenLive => ({ index: 0, blackout: false, playing: false, startedAt: 0, pausedAt: 0, audio: false })
+const emptyLive = (): ScreenLive => ({ index: 0, blackout: false, playing: false, startedAt: 0, pausedAt: 0, audio: false, volume: 1 })
 
 function send(s: AppState, mediaId: string, target: ScreenTarget, index = 0, now = Date.now()): AppState {
   const live = { ...s.live }
   resolveTarget(s, target).forEach((id, i) => {
-    live[id] = { ...emptyLive(), mediaId, index, playing: true, startedAt: now, audio: i === 0 }
+    live[id] = { ...emptyLive(), mediaId, index, playing: true, startedAt: now, audio: i === 0, volume: s.live[id]?.volume ?? 1 }
   })
   return { ...s, live }
 }
@@ -134,7 +135,7 @@ function goRundown(s: AppState, i: number, now = Date.now()): AppState {
       if (val === '__clear__') {
         live[sc.id] = { ...emptyLive(), blackout: live[sc.id]?.blackout ?? false }
       } else {
-        live[sc.id] = { ...emptyLive(), mediaId: val, index: 0, playing: true, startedAt: now, audio: !audioAssigned }
+        live[sc.id] = { ...emptyLive(), mediaId: val, index: 0, playing: true, startedAt: now, audio: !audioAssigned, volume: s.live[sc.id]?.volume ?? 1 }
         audioAssigned = true
       }
     }
@@ -174,7 +175,16 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
     case 'toggleAudio': {
       const cur = s.live[c.screenId]
       if (!cur?.mediaId) return s
-      return { ...s, live: { ...s.live, [c.screenId]: { ...cur, audio: !cur.audio } } }
+      const nextAudio = !cur.audio
+      const nextVolume = nextAudio && (cur.volume ?? 1) === 0 ? 1 : (cur.volume ?? 1)
+      return { ...s, live: { ...s.live, [c.screenId]: { ...cur, audio: nextAudio, volume: nextVolume } } }
+    }
+
+    case 'setVolume': {
+      const cur = s.live[c.screenId]
+      if (!cur?.mediaId) return s
+      const volume = Math.min(1, Math.max(0, c.volume))
+      return { ...s, live: { ...s.live, [c.screenId]: { ...cur, volume, audio: volume > 0 } } }
     }
 
     case 'toggleLoop': {

@@ -36,7 +36,9 @@ function VideoLayer({ media, live, preview }: { media: MediaItem; live: ScreenLi
     const dur = v.duration || media.durationSec || 0
     const target = media.loop && dur ? expected % dur : expected
     if (Math.abs(v.currentTime - target) > 0.4) v.currentTime = Math.max(0, target)
-    v.muted = !!preview || !live.audio
+    const vol = Math.min(1, Math.max(0, live.volume ?? 1))
+    v.volume = vol
+    v.muted = !!preview || !live.audio || vol === 0
     if (live.playing) v.play().catch(() => { v.muted = true; v.play().catch(() => {}) })
     else v.pause()
   }, [live, media, preview])

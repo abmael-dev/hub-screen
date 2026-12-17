@@ -26,6 +26,7 @@ interface Actions {
   step(screenId: string, delta: number): void
   togglePlay(screenId: string): void
   toggleAudio(screenId: string): void
+  setVolume(screenId: string, volume: number): void
   toggleLoop(mediaId: string): void
   seek(screenId: string, sec: number): void
   setBackground(screenId: string, bg: IdleBackground): void
@@ -116,6 +117,7 @@ export const useHub = create<HubStore>()((_set, get) => ({
   step: (screenId, delta) => dispatch({ type: 'step', screenId, delta }),
   togglePlay: (screenId) => dispatch({ type: 'togglePlay', screenId }),
   toggleAudio: (screenId) => dispatch({ type: 'toggleAudio', screenId }),
+  setVolume: (screenId, volume) => dispatch({ type: 'setVolume', screenId, volume }),
   toggleLoop: (mediaId) => dispatch({ type: 'toggleLoop', mediaId }),
   seek: (screenId, sec) => dispatch({ type: 'seek', screenId, sec }),
   setBackground: (screenId, bg) => dispatch({ type: 'setBackground', screenId, bg }),

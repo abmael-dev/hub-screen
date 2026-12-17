@@ -1,4 +1,4 @@
-import { Monitor, Pause, Play, Repeat, Volume2, VolumeX } from 'lucide-react'
+import { Monitor, Pause, Play, Repeat, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { useHub } from '@/store/hub'
 import { fmtTime, useNow } from '@/components/ui'
 
@@ -7,10 +7,14 @@ export function Transport() {
   const screen = useHub((s) => s.screens.find((x) => x.id === sid))
   const live = useHub((s) => s.live[sid])
   const media = useHub((s) => s.library.find((m) => m.id === s.live[sid]?.mediaId))
-  const { togglePlay, toggleAudio, toggleLoop, seek } = useHub.getState()
+  const { togglePlay, toggleAudio, setVolume, toggleLoop, seek } = useHub.getState()
   const isVideo = media?.kind === 'video'
   const canLoop = !!media && (media.kind === 'video' || media.kind === 'slide' || media.kind === 'text')
-  const hasAudio = !!live?.audio
+  const rawVolume = live?.volume ?? 1
+  const hasAudio = !!live?.audio && rawVolume > 0
+  const volume = hasAudio ? rawVolume : 0
+  const volumePct = Math.round(volume * 100)
+  const VolumeIcon = !isVideo ? Volume2 : !hasAudio ? VolumeX : volume < 0.5 ? Volume1 : Volume2
   const now = useNow(250, !!live?.playing)
 
   const dur = media?.durationSec ?? 0
@@ -41,16 +45,43 @@ export function Transport() {
       >
         <Repeat size={16} strokeWidth={1.75} />
       </button>
-      <button
-        className={`btn btn-icon shrink-0 ${isVideo && !hasAudio ? 'btn-danger' : ''}`}
-        disabled={!isVideo}
-        aria-pressed={isVideo ? hasAudio : false}
-        aria-label={hasAudio ? 'Desativar som (M)' : 'Ativar som (M)'}
-        title={isVideo ? (hasAudio ? 'Som ativado · clique ou pressione M para silenciar' : 'Som desativado · clique ou pressione M para ativar') : 'Selecione uma tela com vídeo no ar'}
-        onClick={() => toggleAudio(sid)}
+      <div
+        className="group/vol relative shrink-0"
+        onWheel={(e) => {
+          if (!isVideo) return
+          e.preventDefault()
+          const delta = e.deltaY < 0 ? 0.05 : -0.05
+          setVolume(sid, Math.round(Math.min(1, Math.max(0, volume + delta)) * 100) / 100)
+        }}
       >
-        {hasAudio || !isVideo ? <Volume2 size={16} strokeWidth={1.75} /> : <VolumeX size={16} strokeWidth={1.75} />}
-      </button>
+        {isVideo && (
+          <div className="pointer-events-none absolute bottom-full left-1/2 z-30 -translate-x-1/2 translate-y-1 pb-2 opacity-0 transition-all duration-150 group-hover/vol:pointer-events-auto group-hover/vol:translate-y-0 group-hover/vol:opacity-100 group-focus-within/vol:pointer-events-auto group-focus-within/vol:translate-y-0 group-focus-within/vol:opacity-100">
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-line2 bg-panel2 px-2.5 py-3 shadow-xl">
+              <span className="text-[11px] font-medium tabular-nums text-fg">{volumePct}%</span>
+              <input
+                type="range"
+                aria-label="Volume do vídeo"
+                min={0}
+                max={100}
+                step={1}
+                value={volumePct}
+                onChange={(e) => setVolume(sid, Number(e.target.value) / 100)}
+                className="h-24 w-1.5 cursor-pointer accent-[var(--color-accent)] [direction:rtl] [writing-mode:vertical-lr]"
+              />
+            </div>
+          </div>
+        )}
+        <button
+          className={`btn btn-icon shrink-0 ${isVideo && !hasAudio ? 'btn-danger' : ''}`}
+          disabled={!isVideo}
+          aria-pressed={isVideo ? hasAudio : false}
+          aria-label={hasAudio ? `Desativar som (${volumePct}%, M)` : 'Ativar som (M)'}
+          title={isVideo ? (hasAudio ? `Volume: ${volumePct}% · clique ou pressione M para silenciar` : 'Som desativado · clique ou pressione M para ativar') : 'Selecione uma tela com vídeo no ar'}
+          onClick={() => toggleAudio(sid)}
+        >
+          <VolumeIcon size={16} strokeWidth={1.75} />
+        </button>
+      </div>
       <span className="w-11 text-right text-xs tabular-nums text-muted">{fmtTime(pos)}</span>
       <input
         type="range"

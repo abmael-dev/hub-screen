@@ -61,6 +61,8 @@ export interface ScreenLive {
   pausedAt: number
   /** só a tela mestre emite áudio */
   audio: boolean
+  /** volume do vídeo (0 a 1, padrão 1) */
+  volume?: number
 }
 
 export interface RundownItem {
