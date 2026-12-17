@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ChevronDown, GripVertical, ListPlus, Play, Plus, Repeat, RotateCcw, SkipBack, SkipForward, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { ChevronDown, GripVertical, ListPlus, PanelRightClose, Play, Plus, Repeat, RotateCcw, SkipBack, SkipForward, SlidersHorizontal, Trash2 } from 'lucide-react'
 import type { MediaItem, RundownItem, ScreenConfig } from '@/shared/types'
 import { isElectron, resolveTarget, targetLabel, useHub } from '@/store/hub'
 import { CLEAR_VALUE, MediaPicker } from '@/components/MediaPicker'
@@ -42,7 +42,7 @@ function stepSummary(
   return active.map((s) => s.name).join(' · ')
 }
 
-export function Rundown() {
+export function Rundown({ onCollapse }: { onCollapse?: () => void }) {
   const rundown = useHub((s) => s.rundown)
   const cursor = useHub((s) => s.cursor)
   const library = useHub((s) => s.library)
@@ -106,13 +106,26 @@ export function Rundown() {
       <input ref={fileRef} type="file" multiple accept="video/*,image/*" hidden onChange={(e) => void handleFileChange(e)} />
 
       <div className="mb-3 flex items-center justify-between gap-2 px-1">
-        <div className="flex items-center gap-2">
-          <h2 className="font-semibold">Roteiro</h2>
-          <span className="text-xs tabular-nums text-muted">{started ? cursor + 1 : '–'} de {rundown.length}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="truncate font-semibold">Roteiro</h2>
+          <span className="shrink-0 text-xs tabular-nums text-muted">{started ? cursor + 1 : '–'} de {rundown.length}</span>
         </div>
-        <button className="btn btn-ghost !px-2 !py-1 text-xs" onClick={() => setEditorOpen(true)} title="Gerenciar etapas do roteiro">
-          <SlidersHorizontal size={13} strokeWidth={1.75} /> Configurar
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button className="btn btn-ghost !px-2 !py-1 text-xs" onClick={() => setEditorOpen(true)} title="Gerenciar etapas do roteiro">
+            <SlidersHorizontal size={13} strokeWidth={1.75} /> Configurar
+          </button>
+          {onCollapse && (
+            <button
+              type="button"
+              className="btn btn-icon btn-ghost shrink-0"
+              title="Recolher roteiro"
+              aria-label="Recolher roteiro"
+              onClick={onCollapse}
+            >
+              <PanelRightClose size={15} strokeWidth={1.75} />
+            </button>
+          )}
+        </div>
       </div>
 
       <div

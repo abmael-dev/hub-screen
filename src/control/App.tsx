@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, ExternalLink, FolderKanban, MonitorCheck, MonitorOff, MonitorPlay, SlidersHorizontal } from 'lucide-react'
+import { Check, ExternalLink, FolderKanban, MonitorCheck, MonitorOff, MonitorPlay, PanelLeftOpen, PanelRightOpen, SlidersHorizontal } from 'lucide-react'
 import { LIMITS } from '@/shared/engine'
 import { useHub, initControl, isElectron } from '@/store/hub'
 import { Library } from './Library'
@@ -15,6 +15,8 @@ import { WindowBar } from '@/components/WindowControls'
 const OPERATOR_KEY = 'hub-screen-operator-v1'
 const PROJECTS_KEY = 'hub-slide-projects-v1'
 const LAST_PROJECT_KEY = 'hub-screen-last-project-v1'
+const LIBRARY_OPEN_KEY = 'hub-screen-library-open-v1'
+const RUNDOWN_OPEN_KEY = 'hub-screen-rundown-open-v1'
 
 function loadOperator(): OperatorProfile | null {
   try {
@@ -47,33 +49,76 @@ function loadLastProject(list: ProjectEntry[]): ProjectEntry | null {
   return list[0]
 }
 
-function useShortcuts(enabled: boolean) {
+function nextScreenByDirection(
+  screens: { id: string }[],
+  currentId: string,
+  dir: 'w' | 'a' | 's' | 'd'
+): string | null {
+  if (screens.length < 2) return null
+  const idx = Math.max(0, screens.findIndex((x) => x.id === currentId))
+  if (dir === 'a') return screens[(idx - 1 + screens.length) % screens.length].id
+  if (dir === 'd') return screens[(idx + 1) % screens.length].id
+
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-screen-card]'))
+  const rects = cards.map((el) => ({ id: el.dataset.screenCard || '', r: el.getBoundingClientRect() }))
+  const cur = rects.find((x) => x.id === currentId)
+  if (!cur) return screens[(idx + (dir === 's' ? 1 : -1) + screens.length) % screens.length].id
+
+  const cx = cur.r.left + cur.r.width / 2
+  const cy = cur.r.top + cur.r.height / 2
+  const candidates = rects.filter((x) => {
+    if (x.id === currentId) return false
+    const y = x.r.top + x.r.height / 2
+    return dir === 'w' ? y < cy - 20 : y > cy + 20
+  })
+  if (!candidates.length) {
+    return screens[(idx + (dir === 's' ? 1 : -1) + screens.length) % screens.length].id
+  }
+  candidates.sort((p, q) => {
+    const dp = Math.abs(p.r.top + p.r.height / 2 - cy) * 2 + Math.abs(p.r.left + p.r.width / 2 - cx)
+    const dq = Math.abs(q.r.top + q.r.height / 2 - cy) * 2 + Math.abs(q.r.left + q.r.width / 2 - cx)
+    return dp - dq
+  })
+  return candidates[0].id
+}
+
+function useShortcuts(enabled: boolean, onToggleLibrary: () => void) {
   useEffect(() => {
     if (!enabled) return
     const h = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault()
+        onToggleLibrary()
+        return
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return
       const t = e.target as HTMLElement
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable) return
       const s = useHub.getState()
       const sid = s.controlledScreenId
+      const key = e.key.toLowerCase()
       if (/^[1-9]$/.test(e.key)) {
         const sc = s.screens[Number(e.key) - 1]
         if (sc) s.select(sc.id)
+      } else if (key === 'w' || key === 'a' || key === 's' || key === 'd') {
+        const nextId = nextScreenByDirection(s.screens, sid, key)
+        if (nextId) s.select(nextId)
       } else if (e.key === ' ') { e.preventDefault(); s.togglePlay(sid) }
       else if (e.key === 'ArrowRight') s.step(sid, 1)
       else if (e.key === 'ArrowLeft') s.step(sid, -1)
       else if (e.key === 'ArrowDown') s.nextRundown()
       else if (e.key === 'ArrowUp') s.prevRundown()
-      else if (e.key.toLowerCase() === 'r') {
+      else if (key === 'r') {
         const mid = s.live[sid]?.mediaId
         if (mid) s.toggleLoop(mid)
       }
-      else if (e.key.toLowerCase() === 'm') s.toggleAudio(sid)
-      else if (e.key.toLowerCase() === 'b') e.shiftKey ? s.setGlobalBlackout(!s.globalBlackout) : s.toggleBlackout(sid)
+      else if (key === 'm') s.toggleAudio(sid)
+      else if (key === 'b') e.shiftKey ? s.setGlobalBlackout(!s.globalBlackout) : s.toggleBlackout(sid)
       else if (e.key === 'Escape') s.clear(e.shiftKey ? { type: 'all' } : { type: 'screen', screenId: sid })
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [enabled])
+  }, [enabled, onToggleLibrary])
 }
 
 type View = 'setup' | 'projects' | 'workspace' | 'screens'
@@ -91,11 +136,33 @@ export function App() {
     return loadLastProject(list) ? 'workspace' : 'projects'
   })
   const [settings, setSettings] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState<boolean>(() => {
+    try { return localStorage.getItem(LIBRARY_OPEN_KEY) !== '0' } catch { return true }
+  })
+  const [rundownOpen, setRundownOpen] = useState<boolean>(() => {
+    try { return localStorage.getItem(RUNDOWN_OPEN_KEY) !== '0' } catch { return true }
+  })
   const [draftProjectName, setDraftProjectName] = useState(projectName)
+
+  const toggleLibrary = () => {
+    setLibraryOpen((prev) => {
+      const next = !prev
+      try { localStorage.setItem(LIBRARY_OPEN_KEY, next ? '1' : '0') } catch { /* ignore */ }
+      return next
+    })
+  }
+
+  const toggleRundown = () => {
+    setRundownOpen((prev) => {
+      const next = !prev
+      try { localStorage.setItem(RUNDOWN_OPEN_KEY, next ? '1' : '0') } catch { /* ignore */ }
+      return next
+    })
+  }
 
   useEffect(() => { setDraftProjectName(projectName) }, [projectName])
 
-  useShortcuts(view === 'workspace' && !settings)
+  useShortcuts(view === 'workspace' && !settings, toggleLibrary)
   useEffect(() => {
     const cleanup = initControl()
     const last = loadLastProject(loadProjects())
@@ -196,13 +263,16 @@ export function App() {
 
     const toggleOutputs = () => useHub.getState().setOutputsOpen(!outputsOpen)
 
+    const leftCol = libraryOpen ? 'clamp(250px, 21vw, 330px)' : '44px'
+    const rightCol = rundownOpen ? 'clamp(260px, 22vw, 350px)' : '44px'
+
     return (
-      <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
-        <header className="flex items-center gap-3 px-1">
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 p-2.5 xl:gap-3 xl:p-3">
+        <header className="flex flex-wrap items-center gap-2 px-1 xl:gap-3">
           <div className="flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1 transition-colors focus-within:bg-panel hover:bg-panel">
             <span className="text-sm text-muted">Projeto:</span>
             <input
-              className="w-64 min-w-0 bg-transparent text-sm font-semibold outline-none"
+              className="w-36 min-w-0 bg-transparent text-sm font-semibold outline-none sm:w-44 lg:w-52 xl:w-64"
               aria-label="Nome do projeto"
               maxLength={LIMITS.projectName}
               value={draftProjectName}
@@ -224,11 +294,11 @@ export function App() {
             )}
           </div>
 
-          <div className="ml-auto flex items-center gap-2">
-            <button className="btn btn-ghost" onClick={() => setView('projects')}><FolderKanban size={15} strokeWidth={1.75} /> Projetos</button>
-            <button className="btn btn-ghost" onClick={() => setView('screens')}><MonitorCheck size={15} strokeWidth={1.75} /> Detectar telas</button>
-            <button className="btn btn-ghost" onClick={() => setSettings(true)}><SlidersHorizontal size={15} strokeWidth={1.75} /> Configurações</button>
-            <span className="mx-1 h-5 w-px bg-line2" aria-hidden />
+          <div className="ml-auto flex flex-wrap items-center gap-1.5 xl:gap-2">
+            <button className="btn btn-ghost !px-2.5 xl:!px-3" onClick={() => setView('projects')}><FolderKanban size={15} strokeWidth={1.75} /> Projetos</button>
+            <button className="btn btn-ghost !px-2.5 xl:!px-3" onClick={() => setView('screens')}><MonitorCheck size={15} strokeWidth={1.75} /> Detectar telas</button>
+            <button className="btn btn-ghost !px-2.5 xl:!px-3" onClick={() => setSettings(true)}><SlidersHorizontal size={15} strokeWidth={1.75} /> Configurações</button>
+            <span className="mx-0.5 hidden h-5 w-px bg-line2 lg:block xl:mx-1" aria-hidden />
             <button className={`btn ${outputsOpen ? 'btn-primary' : ''}`} onClick={toggleOutputs} aria-pressed={outputsOpen}>
               {outputsOpen && <span className="h-2 w-2 rounded-full bg-live" aria-hidden />}
               {!outputsOpen && (isElectron ? <MonitorPlay size={15} strokeWidth={1.75} /> : <ExternalLink size={15} strokeWidth={1.75} />)}
@@ -245,10 +315,59 @@ export function App() {
           </div>
         </header>
 
-        <main className="grid min-h-0 flex-1 gap-3" style={{ gridTemplateColumns: '340px minmax(0,1fr) 360px' }}>
-          <Library />
+        <main
+          className="grid min-h-0 flex-1 gap-2.5 xl:gap-3"
+          style={{ gridTemplateColumns: `${leftCol} minmax(0,1fr) ${rightCol}` }}
+        >
+          {libraryOpen ? (
+            <Library onCollapse={toggleLibrary} />
+          ) : (
+            <aside className="panel flex min-h-0 flex-col items-center gap-3 py-2.5" aria-label="Biblioteca recolhida">
+              <button
+                type="button"
+                className="btn btn-icon btn-ghost"
+                title="Expandir biblioteca (Ctrl+B)"
+                aria-label="Expandir biblioteca"
+                onClick={toggleLibrary}
+              >
+                <PanelLeftOpen size={16} strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                onClick={toggleLibrary}
+                title="Expandir biblioteca (Ctrl+B)"
+                className="flex flex-1 items-center justify-center text-xs font-medium tracking-wide text-muted transition-colors hover:text-white"
+                style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+              >
+                Biblioteca
+              </button>
+            </aside>
+          )}
           <ScreenMap />
-          <Rundown />
+          {rundownOpen ? (
+            <Rundown onCollapse={toggleRundown} />
+          ) : (
+            <aside className="panel flex min-h-0 flex-col items-center gap-3 py-2.5" aria-label="Roteiro recolhido">
+              <button
+                type="button"
+                className="btn btn-icon btn-ghost"
+                title="Expandir roteiro"
+                aria-label="Expandir roteiro"
+                onClick={toggleRundown}
+              >
+                <PanelRightOpen size={16} strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                onClick={toggleRundown}
+                title="Expandir roteiro"
+                className="flex flex-1 items-center justify-center text-xs font-medium tracking-wide text-muted transition-colors hover:text-white"
+                style={{ writingMode: 'vertical-rl' }}
+              >
+                Roteiro
+              </button>
+            </aside>
+          )}
         </main>
 
         <Transport />

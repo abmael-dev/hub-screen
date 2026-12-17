@@ -24,9 +24,10 @@ function DropZone({ label, target, small }: { label: string; target: ScreenTarge
         const id = e.dataTransfer.getData(MEDIA_MIME)
         if (id) send(id, target)
       }}
-      className={`flex items-center justify-center gap-2 rounded-lg border border-dashed text-xs transition-[border-color,background-color,color,transform] duration-150 ease-out ${small ? 'px-3 py-1.5' : 'py-2.5'} ${over ? 'scale-[1.01] border-accent2 bg-accent/20 text-white' : 'border-line2 text-subtle'}`}
+      className={`flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-dashed text-xs transition-[border-color,background-color,color,transform] duration-150 ease-out ${small ? 'px-2.5 py-1.5' : 'py-2.5'} ${over ? 'scale-[1.01] border-accent2 bg-accent/20 text-white' : 'border-line2 text-subtle'}`}
     >
-      <MonitorUp size={13} strokeWidth={1.75} aria-hidden /> {label}
+      <MonitorUp size={13} strokeWidth={1.75} className="shrink-0" aria-hidden />
+      <span className="truncate">{label}</span>
     </div>
   )
 }
@@ -35,7 +36,7 @@ function BackgroundMenu({ screen }: { screen: ScreenConfig }) {
   const setBackground = useHub((s) => s.setBackground)
   const setBackgroundFile = useHub((s) => s.setBackgroundFile)
   return (
-    <Popover align="left" trigger={(t) => <button className="btn flex-1" onClick={t} aria-haspopup="menu" title="Fundo de espera desta tela"><Palette size={14} strokeWidth={1.75} /> Fundo</button>}>
+    <Popover align="right" className="min-w-0" trigger={(t) => <button className="btn w-full min-w-0 !px-2 text-xs" onClick={t} aria-haspopup="menu" title="Fundo de espera desta tela"><Palette size={13} strokeWidth={1.75} className="shrink-0" /> <span className="truncate">Fundo</span></button>}>
       {(close) => (
         <div className="w-60 p-1">
           <div className="menu-label !px-1">Fundo de espera · {screen.name}</div>
@@ -125,6 +126,7 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
 
   return (
     <div
+      data-screen-card={screen.id}
       onClick={() => select(screen.id)}
       onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); select(screen.id) } }}
       onDragEnter={handleDragEnter}
@@ -211,9 +213,9 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
           : <span className="text-subtle">Sem conteúdo no ar</span>}
       </div>
 
-      <div className="mt-3 flex gap-2" onClick={(e) => e.stopPropagation()}>
-        <button className={`btn btn-danger flex-1 ${live?.blackout ? 'on' : ''}`} aria-pressed={!!live?.blackout} title="Tela preta (B)" onClick={() => toggleBlackout(screen.id)}><MonitorOff size={14} strokeWidth={1.75} /> Tela preta</button>
-        <button className="btn flex-1" title="Voltar ao fundo de espera (Esc)" disabled={!media} onClick={() => clear({ type: 'screen', screenId: screen.id })}><Eraser size={14} strokeWidth={1.75} /> Limpar</button>
+      <div className="mt-2.5 grid grid-cols-3 gap-1.5 xl:mt-3" onClick={(e) => e.stopPropagation()}>
+        <button className={`btn btn-danger w-full min-w-0 !px-2 text-xs ${live?.blackout ? 'on' : ''}`} aria-pressed={!!live?.blackout} title="Tela preta (B)" onClick={() => toggleBlackout(screen.id)}><MonitorOff size={13} strokeWidth={1.75} className="shrink-0" /> <span className="truncate">Tela preta</span></button>
+        <button className="btn w-full min-w-0 !px-2 text-xs" title="Voltar ao fundo de espera (Esc)" disabled={!media} onClick={() => clear({ type: 'screen', screenId: screen.id })}><Eraser size={13} strokeWidth={1.75} className="shrink-0" /> <span className="truncate">Limpar</span></button>
         <BackgroundMenu screen={screen} />
       </div>
     </div>
@@ -239,27 +241,30 @@ export function ScreenMap() {
 
   return (
     <section className="flex min-h-0 flex-col" aria-label="Mapa de telas">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="mr-2 text-lg font-semibold">Mapa de telas</h2>
-        <span className="text-xs text-muted" id="default-target-label">Destino padrão</span>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="default-target-label">
-          {options.map((o) => (
-            <button key={o.label + JSON.stringify(o.target)} aria-pressed={isDefault(o.target)} className={`chip ${isDefault(o.target) ? 'on' : ''}`} onClick={() => setDefaultTarget(o.target)}>{o.label}</button>
-          ))}
-        </div>
-        <span className="ml-auto flex items-center gap-1.5 text-xs text-muted">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Mapa de telas</h2>
+        <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted">
           <span className={`h-2 w-2 rounded-full ${liveCount ? 'bg-live' : 'bg-line2'}`} aria-hidden />
           <span className="tabular-nums">{liveCount} de {screens.length}</span> com conteúdo no ar
         </span>
       </div>
 
-      <div className="mb-3 flex flex-wrap gap-2">
-        <div className="w-56"><DropZone small label="Solte para todas as telas" target={{ type: 'all' }} /></div>
-        {groups.map((g) => <div key={g.id} className="w-56"><DropZone small label={`Grupo · ${g.name}`} target={{ type: 'group', groupId: g.id }} /></div>)}
-        <button className="btn ml-auto" disabled={!liveCount} title="Shift+Esc" onClick={() => clear({ type: 'all' })}><Eraser size={14} /> Limpar todas</button>
+      <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+        <span className="mr-0.5 text-xs text-muted" id="default-target-label">Destino padrão</span>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="default-target-label">
+          {options.map((o) => (
+            <button key={o.label + JSON.stringify(o.target)} aria-pressed={isDefault(o.target)} className={`chip ${isDefault(o.target) ? 'on' : ''}`} onClick={() => setDefaultTarget(o.target)}>{o.label}</button>
+          ))}
+        </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 auto-rows-min content-start gap-4 overflow-auto p-0.5 pr-1" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))' }}>
+      <div className="mb-2.5 flex flex-wrap items-center gap-2 xl:mb-3">
+        <div className="min-w-[155px] flex-1 max-w-[230px]"><DropZone small label="Solte para todas as telas" target={{ type: 'all' }} /></div>
+        {groups.map((g) => <div key={g.id} className="min-w-[155px] flex-1 max-w-[230px]"><DropZone small label={`Grupo · ${g.name}`} target={{ type: 'group', groupId: g.id }} /></div>)}
+        <button className="btn ml-auto shrink-0 !px-2.5 text-xs" disabled={!liveCount} title="Shift+Esc" onClick={() => clear({ type: 'all' })}><Eraser size={13} /> Limpar todas</button>
+      </div>
+
+      <div className="grid min-h-0 flex-1 auto-rows-min content-start gap-3 overflow-auto p-0.5 pr-1 xl:gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(250px,1fr))' }}>
         {screens.map((s) => <ScreenCard key={s.id} screen={s} />)}
       </div>
       <p className="mt-1.5 text-xs text-subtle">{resolveTarget(shared, defaultTarget).length} tela(s) no destino padrão ({targetLabel(shared, defaultTarget)})</p>

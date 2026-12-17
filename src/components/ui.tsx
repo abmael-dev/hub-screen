@@ -40,7 +40,7 @@ export function TargetSelect({ value, onChange, className = '' }: { value: Scree
  * Menu flutuante. Usa position: fixed para não ser cortado por listas com rolagem.
  * Fecha com clique fora, Esc, rolagem ou redimensionamento.
  */
-export function Popover({ trigger, children, align = 'right' }: { trigger: (toggle: () => void) => ReactNode; children: (close: () => void) => ReactNode; align?: 'left' | 'right' }) {
+export function Popover({ trigger, children, align = 'right', className = '' }: { trigger: (toggle: () => void) => ReactNode; children: (close: () => void) => ReactNode; align?: 'left' | 'right'; className?: string }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; left?: number; right?: number } | null>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -77,7 +77,7 @@ export function Popover({ trigger, children, align = 'right' }: { trigger: (togg
   }, [open])
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={`relative ${className}`}>
       {trigger(() => setOpen((o) => !o))}
       {open && (
         <div

@@ -12,7 +12,8 @@ export const LIMITS = {
   screenName: 24,
   screenDesc: 40,
   groupName: 24,
-  projectName: 48
+  projectName: 48,
+  maxScreens: 6
 } as const
 
 export interface AppState extends SharedState {
@@ -231,6 +232,7 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
     }
 
     case 'addScreen': {
+      if (s.screens.length >= LIMITS.maxScreens) return s
       const nextNum = s.screens.length === 0 ? 0 : s.screens.length
       const defaultName = nextNum === 0 ? 'Tela principal' : `Tela ${nextNum}`
       const sc: ScreenConfig = {
@@ -260,7 +262,7 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
     case 'removeGroup': return { ...s, groups: s.groups.filter((g) => g.id !== c.id) }
 
     case 'applySettings': {
-      const nextScreens = c.screens.map((sc) => ({
+      const nextScreens = c.screens.slice(0, LIMITS.maxScreens).map((sc) => ({
         ...sc,
         name: (sc.name.trim() || 'Tela').slice(0, LIMITS.screenName),
         description: sc.description.slice(0, LIMITS.screenDesc),

@@ -9,8 +9,7 @@ export const CLEAR_VALUE = '__clear__'
 const TABS: { kind: MediaKind; label: string; icon: typeof Film }[] = [
   { kind: 'slide', label: 'Slides', icon: Presentation },
   { kind: 'video', label: 'Vídeos', icon: Film },
-  { kind: 'image', label: 'Imagens', icon: ImageIcon },
-  { kind: 'text', label: 'Textos', icon: FileText }
+  { kind: 'image', label: 'Imagens', icon: ImageIcon }
 ]
 
 function MiniThumb({ m }: { m: MediaItem }) {
@@ -85,7 +84,7 @@ export function MediaPicker({
       {(close) => (
         <div className="w-72 p-1">
           {/* Abas clicáveis da biblioteca */}
-          <div role="tablist" aria-label="Categorias da biblioteca" className="mb-2 grid grid-cols-4 gap-1 rounded-lg bg-bg p-1">
+          <div role="tablist" aria-label="Categorias da biblioteca" className="mb-2 grid grid-cols-3 gap-1 rounded-lg bg-bg p-1">
             {TABS.map((t) => {
               const Icon = t.icon
               const active = tab === t.kind

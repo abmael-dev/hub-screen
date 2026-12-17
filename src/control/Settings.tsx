@@ -34,7 +34,10 @@ export function Settings({ onClose }: { onClose: () => void }) {
     setDraftScreens((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch, id: s.id } : s)))
   }
 
+  const atMaxScreens = draftScreens.length >= LIMITS.maxScreens
+
   const addDraftScreen = () => {
+    if (draftScreens.length >= LIMITS.maxScreens) return
     const sc: ScreenConfig = {
       id: `tela-${uid()}`,
       name: `Tela ${draftScreens.length + 1}`,
@@ -76,7 +79,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
     <Modal title="Configurações" onClose={onClose} wide>
       <div role="tablist" aria-label="Seções de configuração" className="mb-5 flex gap-2">
         <button role="tab" aria-selected={tab === 'screens'} className={`chip inline-flex items-center gap-1.5 ${tab === 'screens' ? 'on' : ''}`} onClick={() => setTab('screens')}>
-          <Monitor size={13} strokeWidth={1.75} aria-hidden /> Telas ({draftScreens.length})
+          <Monitor size={13} strokeWidth={1.75} aria-hidden /> Telas ({draftScreens.length}/{LIMITS.maxScreens})
         </button>
         <button role="tab" aria-selected={tab === 'groups'} className={`chip inline-flex items-center gap-1.5 ${tab === 'groups' ? 'on' : ''}`} onClick={() => setTab('groups')}>
           <Layers size={13} strokeWidth={1.75} aria-hidden /> Grupos de telas ({draftGroups.length})
@@ -184,7 +187,9 @@ export function Settings({ onClose }: { onClose: () => void }) {
             </div>
           ))}
           <div className="flex gap-2 pt-1">
-            <button className="btn flex-1" onClick={addDraftScreen}><Plus size={14} strokeWidth={1.75} /> Adicionar tela</button>
+            <button className="btn flex-1" disabled={atMaxScreens} title={atMaxScreens ? `Limite máximo de ${LIMITS.maxScreens} telas atingido` : 'Adicionar nova tela'} onClick={addDraftScreen}>
+              <Plus size={14} strokeWidth={1.75} /> {atMaxScreens ? `Limite de ${LIMITS.maxScreens} telas` : 'Adicionar tela'}
+            </button>
             {isElectron && (
               <button className="btn" onClick={() => void detectScreens()}>
                 <RefreshCw size={14} strokeWidth={1.75} /> Detectar monitores ({displays.length})

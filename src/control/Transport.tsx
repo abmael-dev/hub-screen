@@ -64,19 +64,19 @@ export function Transport() {
         className="h-1.5 flex-1 cursor-pointer accent-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-45"
       />
       <span className="w-11 text-xs tabular-nums text-muted">{fmtTime(dur)}</span>
-      <span className="flex max-w-56 items-center gap-2 rounded-lg border border-line2 bg-panel2 px-3 py-1.5 text-xs font-semibold text-fg">
+      <span className="flex max-w-44 items-center gap-2 rounded-lg border border-line2 bg-panel2 px-3 py-1.5 text-xs font-semibold text-fg xl:max-w-56">
         <Monitor size={14} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden />
         <span className="truncate">
           {screen?.name ?? '—'}{media ? ` · ${media.title}` : ''}
         </span>
       </span>
-      <div className="hidden items-center gap-2.5 text-xs text-muted xl:flex">
+      <div className="hidden items-center gap-2.5 text-xs text-muted 2xl:flex">
         <span><kbd>Espaço</kbd> Play</span>
         <span><kbd>R</kbd> Repetir</span>
         <span><kbd>M</kbd> Som</span>
         <span><kbd>←</kbd><kbd>→</kbd> Slide</span>
         <span><kbd>↑</kbd><kbd>↓</kbd> Roteiro</span>
-        <span><kbd>1</kbd>–<kbd>9</kbd> Tela</span>
+        <span><kbd>WASD</kbd> Tela</span>
         <span><kbd>B</kbd> Preta</span>
         <span><kbd>Esc</kbd> Limpar</span>
       </div>

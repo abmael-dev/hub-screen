@@ -27,7 +27,10 @@ export function Welcome({ onContinue }: Props) {
     setDraftScreens((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch, id: s.id } : s)))
   }
 
+  const atMaxScreens = draftScreens.length >= LIMITS.maxScreens
+
   const addDraftScreen = () => {
+    if (draftScreens.length >= LIMITS.maxScreens) return
     const sc: ScreenConfig = {
       id: `tela-${uid()}`,
       name: `Tela ${draftScreens.length + 1}`,
@@ -228,8 +231,8 @@ export function Welcome({ onContinue }: Props) {
           </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <button className="btn" onClick={addDraftScreen}>
-              <Plus size={14} strokeWidth={1.75} /> Adicionar tela
+            <button className="btn" disabled={atMaxScreens} title={atMaxScreens ? `Limite máximo de ${LIMITS.maxScreens} telas atingido` : 'Adicionar nova tela'} onClick={addDraftScreen}>
+              <Plus size={14} strokeWidth={1.75} /> {atMaxScreens ? `Limite de ${LIMITS.maxScreens} telas` : 'Adicionar tela'}
             </button>
             <div className="flex items-center gap-2">
               <button className="btn" onClick={onContinue}>Cancelar</button>
