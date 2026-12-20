@@ -94,3 +94,10 @@ Desktop.ini
 *.ntvs*
 *.njsproj
 *.sln
+
+# Materiais locais de divulgação (não versionados no repositório)
+promo/
+imgs/biblio/
+imgs/linkedin-telas.png
+imgs/hub-screen-promo.png
+imgs/Gemini_Generated_Image_*.jfif
