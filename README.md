@@ -14,8 +14,8 @@ Controle múltiplos projetores, TVs e painéis de LED em tempo real a partir de 
 
 ## Download (Windows)
 
-- **[Instalador — Hub Screen Setup 0.1.0.exe](https://github.com/abmael-dev/hub-screen/releases/download/v0.1.0/Hub.Screen.Setup.0.1.0.exe)**
-- **[Versão Portátil — Hub Screen 0.1.0.exe](https://github.com/abmael-dev/hub-screen/releases/download/v0.1.0/Hub.Screen.0.1.0.exe)**
+- **[Instalador — Hub Screen Setup 1.0.0.exe](https://github.com/abmael-dev/hub-screen/releases/download/v1.0.0/Hub.Screen.Setup.1.0.0.exe)**
+- **[Versão Portátil — Hub Screen 1.0.0.exe](https://github.com/abmael-dev/hub-screen/releases/download/v1.0.0/Hub.Screen.1.0.0.exe)**
 
 Veja todas as versões em **[Releases](https://github.com/abmael-dev/hub-screen/releases/latest)**.
 

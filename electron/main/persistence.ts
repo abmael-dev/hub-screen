@@ -4,7 +4,7 @@ import { readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AppState } from '../../src/shared/engine'
 
-/** Diretórios do app em %APPDATA%/hub-slide (userData). */
+/** Diretórios do app em userData (o nome hub-slide.json é mantido por compatibilidade). */
 export const paths = {
   get root() { return app.getPath('userData') },
   get library() { return join(app.getPath('userData'), 'library') },
@@ -47,7 +47,9 @@ let pending: AppState | null = null
 export function saveStateDebounced(state: AppState, delayMs = 400) {
   pending = state
   if (timer) clearTimeout(timer)
-  timer = setTimeout(() => void flush(), delayMs)
+  timer = setTimeout(() => {
+    flush().catch((err) => console.error('[persistence] falha ao salvar estado', err))
+  }, delayMs)
 }
 
 export async function flush() {

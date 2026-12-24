@@ -12,8 +12,10 @@ import { createControlWindow } from './windows'
 registerMediaScheme()
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 
-if (!app.requestSingleInstanceLock()) {
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) {
   app.quit()
+  process.exit(0)
 }
 
 let control: BrowserWindow | null = null
@@ -54,7 +56,7 @@ app.on('second-instance', () => {
 })
 
 app.whenReady().then(bootstrap).catch((err) => {
-  console.error('[hub-slide] falha ao iniciar', err)
+  console.error('[hub-screen] falha ao iniciar', err)
   app.quit()
 })
 
@@ -65,7 +67,9 @@ app.on('before-quit', (e) => {
   if (flushed) return
   e.preventDefault()
   flushed = true
-  void flush().finally(() => app.quit())
+  flush()
+    .catch((err) => console.error('[hub-screen] falha ao salvar estado', err))
+    .finally(() => app.quit())
 })
 
 app.on('window-all-closed', () => app.quit())
