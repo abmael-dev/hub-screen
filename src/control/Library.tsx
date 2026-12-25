@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import { Film, GripVertical, Image as ImageIcon, ListPlus, PanelLeftClose, Plus, Presentation, Repeat, Search, SendHorizontal, Trash2, Upload } from 'lucide-react'
+import { Film, GripVertical, Image as ImageIcon, ListPlus, PanelLeftClose, Presentation, Repeat, Search, SendHorizontal, Trash2, Upload } from 'lucide-react'
 import type { MediaItem, MediaKind, ScreenTarget } from '@/shared/types'
-import { uid } from '@/shared/engine'
 import { isElectron, kindLabel, targetLabel, useHub } from '@/store/hub'
-import { Modal, Popover } from '@/components/ui'
+import { Popover } from '@/components/ui'
+import { PdfSlide } from '@/components/PdfSlide'
 
 const TABS: { kind: MediaKind; label: string; icon: typeof Film }[] = [
   { kind: 'slide', label: 'Slides', icon: Presentation },
@@ -30,52 +30,11 @@ function Thumb({ m }: { m: MediaItem }) {
   const Icon = m.kind === 'video' ? Film : m.kind === 'image' ? ImageIcon : Presentation
   return (
     <div className="relative grid h-11 w-[4.5rem] shrink-0 place-items-center overflow-hidden rounded-md ring-1 ring-white/5" style={{ background: m.gradient }}>
-      {m.src && (m.kind === 'image' || m.kind === 'slide') && <img src={m.src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
-      {m.src && m.kind === 'slide' && <div className="absolute inset-0 bg-black/35" />}
+      {m.src && m.kind === 'image' && <img src={m.src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+      {m.src && m.kind === 'slide' && <PdfSlide src={m.src} pageIndex={0} maxWidth={200} className="absolute inset-0 h-full w-full object-cover" />}
       {m.src && m.kind === 'video' && <video src={m.src} preload="metadata" className="absolute inset-0 h-full w-full object-cover" muted />}
-      {(!m.src || m.kind === 'slide') && <Icon size={16} className="relative text-white/90 drop-shadow" />}
+      {!m.src && <Icon size={16} className="relative text-white/90 drop-shadow" />}
     </div>
-  )
-}
-
-function NewSlideModal({ onClose }: { onClose: () => void }) {
-  const dispatch = useHub((s) => s.dispatch)
-  const [title, setTitle] = useState('')
-  const [raw, setRaw] = useState('')
-  const pages = raw
-    .split(/\n\s*\n/)
-    .map((block) => block.split('\n').map((l) => l.trim()).filter(Boolean))
-    .filter((lines) => lines.length > 0)
-    .map(([first, ...rest]) => ({ title: first.slice(0, 140), subtitle: rest.join(' · ').slice(0, 240) || undefined }))
-
-  const create = () => {
-    if (!title.trim() || !pages.length) return
-    const item: MediaItem = {
-      id: uid(),
-      kind: 'slide',
-      title: title.trim().slice(0, 120),
-      gradient: 'linear-gradient(135deg,#181b26,#2d2a54)',
-      pages
-    }
-    dispatch({ type: 'addMedia', items: [item] })
-    onClose()
-  }
-
-  return (
-    <Modal title="Novo slide" onClose={onClose}>
-      <div className="space-y-3">
-        <input className="input" maxLength={120} placeholder="Nome da apresentação (ex.: Abertura, Avisos)" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
-        <textarea
-          className="input h-48 resize-none"
-          maxLength={20000}
-          placeholder={'Primeira linha = título do slide\nSegunda linha = subtítulo (opcional)\n\nDeixe uma linha em branco para criar o próximo slide.'}
-          value={raw}
-          onChange={(e) => setRaw(e.target.value)}
-        />
-        <p className="text-xs text-muted">{pages.length} {pages.length === 1 ? 'página' : 'páginas'}</p>
-        <button className="btn btn-primary w-full" disabled={!title.trim() || !pages.length} onClick={create}>Criar slide</button>
-      </div>
-    </Modal>
   )
 }
 
@@ -91,7 +50,6 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
   const groups = useHub((s) => s.groups)
   const [tab, setTab] = useState<MediaKind>('video')
   const [q, setQ] = useState('')
-  const [newSlide, setNewSlide] = useState(false)
   const [fileDropOver, setFileDropOver] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -99,7 +57,13 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
   const activeTab = TABS.find((t) => t.kind === tab)!
   const ActiveIcon = activeTab.icon
   const countOf = (k: MediaKind) => library.filter((m) => m.kind === k).length
-  const openImport = () => { if (isElectron) void importDialog(); else fileRef.current?.click() }
+  const openImport = () => {
+    if (isElectron) {
+      void importDialog().then((added) => { if (added[0]) setTab(added[0].kind) })
+    } else {
+      fileRef.current?.click()
+    }
+  }
 
   const onDragOver = (e: React.DragEvent) => {
     if (!e.dataTransfer.types.includes('Files')) return
@@ -144,19 +108,14 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
           )}
           <h2 className="truncate px-1 font-semibold">Biblioteca</h2>
         </div>
-        <Popover className="shrink-0" trigger={(t) => <button className="btn btn-primary !px-2.5 text-xs xl:!px-3 xl:text-sm" onClick={t} aria-haspopup="menu"><Plus size={14} /> Adicionar</button>}>
-          {(close) => (
-            <div className="text-sm">
-              <button role="menuitem" className="menu-item" onClick={() => { close(); openImport() }}><Upload size={14} /> Importar vídeos / imagens…</button>
-              <button role="menuitem" className="menu-item" onClick={() => { setTab('slide'); setNewSlide(true); close() }}><Presentation size={14} /> Novo slide…</button>
-            </div>
-          )}
-        </Popover>
+        <button className="btn btn-primary shrink-0 !px-2.5 text-xs xl:!px-3 xl:text-sm" onClick={openImport}>
+          <Upload size={14} /> Importar
+        </button>
         <input
           ref={fileRef}
           type="file"
           multiple
-          accept="video/*,image/*"
+          accept="video/*,image/*,.pdf,application/pdf"
           hidden
           onChange={async (e) => {
             if (e.target.files?.length) {
@@ -255,8 +214,8 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
             ) : tab === 'slide' ? (
               <>
                 <p className="text-sm font-medium text-white">Nenhum slide ainda</p>
-                <p className="mt-1 max-w-[210px] text-xs leading-relaxed text-muted">Crie slides de abertura, avisos ou tópicos direto no Hub Screen.</p>
-                <button className="btn btn-primary mt-4" onClick={() => setNewSlide(true)}><Presentation size={14} /> Novo slide</button>
+                <p className="mt-1 max-w-[215px] text-xs leading-relaxed text-muted">Arraste apresentações em PDF para cá ou importe manualmente.</p>
+                <button className="btn btn-primary mt-4" onClick={openImport}><Upload size={14} /> Importar slides (PDF)</button>
               </>
             ) : (
               <>
@@ -281,7 +240,6 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
       <p className="mt-2 px-1 text-xs text-subtle">
         {items.length} {items.length === 1 ? 'item' : 'itens'} · duplo clique envia para <span className="text-muted">{targetLabel({ screens, groups }, defaultTarget)}</span>
       </p>
-      {newSlide && <NewSlideModal onClose={() => setNewSlide(false)} />}
     </section>
   )
 }

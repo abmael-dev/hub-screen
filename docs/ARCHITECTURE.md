@@ -24,8 +24,8 @@
 | | **Grupos de telas** salvos |
 | | **Fundo de espera por tela**: logo, preto, grafite, branco ou imagem própria |
 | | **Tela preta** por tela e geral; **Limpar** por tela e todas |
-| **Conteúdo** | Importação de **vídeos** e **imagens** (diálogo ou arrastar arquivos) |
-| | **Slides de texto** criados no app (título + subtítulo por página) |
+| **Conteúdo** | Importação de **slides (PDF)**, **vídeos** e **imagens** (diálogo ou arrastar arquivos) |
+| | Controle de páginas de slide pelas setas (`←`/`→`) e botões `<` / `>` no card da tela |
 | | **Loop**, play/pausa, seek, **volume por tela** (slider no hover) e áudio só na tela mestre |
 | **Envio** | Arrastar mídia para um card de tela, zona "todas" ou grupo; menu "Enviar para"; duplo clique envia ao **destino padrão** |
 | **Roteiro** | Etapas com configuração **por tela** (mídia, manter atual ou limpar); Iniciar / Anterior / Próximo / Recomeçar; reordenar e duplicar |
@@ -203,6 +203,5 @@ Tipos completos em [`src/shared/types.ts`](../src/shared/types.ts) e comandos em
 
 - Projetos realmente isolados (biblioteca e roteiro por projeto, gravados na pasta escolhida)
 - Tela de retorno (palco) com slide atual, próximo, cronômetro e notas
-- Importação de PDF/PPTX como slides
 - Overlays: avisos/letreiro, cronômetro, logo
 - Atalhos configuráveis e auto-update

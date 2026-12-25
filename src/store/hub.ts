@@ -3,6 +3,7 @@ import {
   applyCommand, createInitialState, toAppState, toPersisted, uid, type AppState, type Command
 } from '@/shared/engine'
 import { hydrateScreens, hydrateSeedLibrary } from '@/shared/seed'
+import { probePdfPages } from '@/components/pdf'
 import type { DisplayInfo } from '@/shared/hub-api'
 import type { IdleBackground, MediaItem, MediaKind, ScreenConfig, ScreenGroup, ScreenTarget } from '@/shared/types'
 
@@ -89,16 +90,25 @@ function probeDuration(src: string): Promise<number | undefined> {
   })
 }
 
-/** Lê duração dos vídeos importados (no renderer, que já tem decoder) e salva no estado. */
+/** Lê duração dos vídeos e quantidade de páginas dos slides PDF importados. */
 async function enrich(items: MediaItem[]) {
   for (const m of items) {
-    if (m.kind !== 'video' || !m.src || m.durationSec) continue
-    const durationSec = await probeDuration(m.src)
-    if (durationSec) dispatch({ type: 'updateMedia', id: m.id, patch: { durationSec } })
+    if (!m.src) continue
+    if (m.kind === 'video' && !m.durationSec) {
+      const durationSec = await probeDuration(m.src)
+      if (durationSec) dispatch({ type: 'updateMedia', id: m.id, patch: { durationSec } })
+    } else if (m.kind === 'slide' && !m.pages?.length) {
+      const count = await probePdfPages(m.src)
+      if (count) {
+        const pages = Array.from({ length: count }, (_, i) => ({ title: `Slide ${i + 1}` }))
+        dispatch({ type: 'updateMedia', id: m.id, patch: { pages } })
+      }
+    }
   }
 }
 
 function kindOfFile(f: File): MediaKind | null {
+  if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) return 'slide'
   return f.type.startsWith('video/') ? 'video' : f.type.startsWith('image/') ? 'image' : null
 }
 

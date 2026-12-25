@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { IdleBackground, MediaItem, ScreenConfig, ScreenLive } from '@/shared/types'
+import { PdfSlide } from './PdfSlide'
 
 interface Props {
   screen: ScreenConfig
@@ -75,11 +76,19 @@ function MediaLayer({ media, live, preview }: { media: MediaItem; live: ScreenLi
       : <div className="absolute inset-0" style={{ background: media.gradient }} />
   }
   if (media.kind === 'slide') {
+    if (media.src) {
+      return (
+        <PdfSlide
+          src={media.src}
+          pageIndex={live.index}
+          maxWidth={preview ? 640 : 1920}
+          className="absolute inset-0 h-full w-full bg-black object-contain"
+        />
+      )
+    }
     const page = media.pages?.[live.index]
     return (
       <div className="absolute inset-0 flex flex-col justify-center overflow-hidden px-[8cqw]" style={{ background: media.gradient }}>
-        {media.src && <img src={media.src} className="absolute inset-0 h-full w-full object-cover" />}
-        {media.src && <div className="absolute inset-0 bg-black/55" />}
         <h1 className="relative font-bold leading-tight text-white drop-shadow-lg" style={{ fontSize: '6.5cqw' }}>{page?.title}</h1>
         {page?.subtitle && <p className="relative mt-[2cqw] text-white/85 drop-shadow" style={{ fontSize: '2.6cqw' }}>{page.subtitle}</p>}
       </div>

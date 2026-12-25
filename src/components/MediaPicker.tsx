@@ -3,6 +3,7 @@ import { Check, ChevronDown, Eraser, FileText, Film, Image as ImageIcon, Minus, 
 import type { MediaItem, MediaKind } from '@/shared/types'
 import { sortLibraryUserFirst } from '@/shared/seed'
 import { Popover } from './ui'
+import { PdfSlide } from './PdfSlide'
 
 export const CLEAR_VALUE = '__clear__'
 
@@ -16,10 +17,10 @@ function MiniThumb({ m }: { m: MediaItem }) {
   const Icon = m.kind === 'video' ? Film : m.kind === 'image' ? ImageIcon : m.kind === 'slide' ? Presentation : FileText
   return (
     <div className="relative grid h-7 w-11 shrink-0 place-items-center overflow-hidden rounded ring-1 ring-white/10" style={{ background: m.gradient }}>
-      {m.src && (m.kind === 'image' || m.kind === 'slide') && <img src={m.src} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-      {m.src && m.kind === 'slide' && <div className="absolute inset-0 bg-black/35" />}
+      {m.src && m.kind === 'image' && <img src={m.src} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+      {m.src && m.kind === 'slide' && <PdfSlide src={m.src} pageIndex={0} maxWidth={160} className="absolute inset-0 h-full w-full object-cover" />}
       {m.src && m.kind === 'video' && <video src={m.src} preload="metadata" muted className="absolute inset-0 h-full w-full object-cover" />}
-      {(!m.src || m.kind === 'slide') && <Icon size={12} strokeWidth={1.75} className="relative text-white/90" aria-hidden />}
+      {!m.src && <Icon size={12} strokeWidth={1.75} className="relative text-white/90" aria-hidden />}
     </div>
   )
 }
@@ -138,7 +139,7 @@ export function MediaPicker({
               className="menu-item text-accent2"
               onClick={() => { close(); onImport() }}
             >
-              <Upload size={13} strokeWidth={1.75} /> Importar vídeo ou imagem…
+              <Upload size={13} strokeWidth={1.75} /> Importar slide (PDF), vídeo ou imagem…
             </button>
             {allowScreenActions && (
               <div className="grid grid-cols-2 gap-1 pt-0.5">

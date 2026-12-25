@@ -72,7 +72,7 @@ export function RundownEditor({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title="Configurar roteiro" onClose={onClose} wide>
-      <input ref={fileRef} type="file" multiple accept="video/*,image/*" hidden onChange={(e) => void handleFileChange(e)} />
+      <input ref={fileRef} type="file" multiple accept="video/*,image/*,.pdf,application/pdf" hidden onChange={(e) => void handleFileChange(e)} />
       <div className="space-y-4">
         {/* Barra slim para adicionar passo */}
         <form onSubmit={handleAdd} className="grid items-stretch gap-2 sm:grid-cols-[1fr_1.1fr_auto]">

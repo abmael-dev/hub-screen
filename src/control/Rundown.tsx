@@ -103,7 +103,7 @@ export function Rundown({ onCollapse }: { onCollapse?: () => void }) {
 
   return (
     <section className="panel flex min-h-0 flex-col p-3" aria-label="Roteiro">
-      <input ref={fileRef} type="file" multiple accept="video/*,image/*" hidden onChange={(e) => void handleFileChange(e)} />
+      <input ref={fileRef} type="file" multiple accept="video/*,image/*,.pdf,application/pdf" hidden onChange={(e) => void handleFileChange(e)} />
 
       <div className="mb-3 flex items-center justify-between gap-2 px-1">
         <div className="flex min-w-0 items-center gap-2">
