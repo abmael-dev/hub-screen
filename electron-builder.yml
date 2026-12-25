@@ -22,8 +22,16 @@ nsis:
   uninstallerIcon: resources/icon.ico
   installerHeader: resources/installerHeader.bmp
 mac:
+  icon: resources/icon.png
+  category: public.app-category.video
   target:
-    - dmg
+    - target: dmg
+      arch:
+        - arm64
+        - x64
 linux:
+  icon: resources/icon.png
+  category: AudioVideo
   target:
     - AppImage
+    - deb
