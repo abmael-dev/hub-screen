@@ -2,7 +2,7 @@
 
 Controle múltiplos projetores, TVs e painéis de LED em tempo real a partir de uma única tela.
 
-![Interface principal do Hub Screen](./imgs/readme-mockup.png)
+![Interface principal do Hub Screen](./docs/readme-mockup.png)
 
 ## Principais recursos
 
