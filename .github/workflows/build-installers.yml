@@ -21,7 +21,7 @@ jobs:
         include:
           - os: ubuntu-latest
             script: dist:linux
-          - os: macos-latest
+          - os: macos-15
             script: dist:mac
 
     steps:
@@ -40,7 +40,7 @@ jobs:
       - name: Build installers
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npm run ${{ matrix.script }}
+        run: npm run ${{ matrix.script }} -- --publish never
 
       - name: List generated files
         shell: bash

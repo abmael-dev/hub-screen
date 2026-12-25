@@ -1,6 +1,8 @@
 {
   "name": "hub-screen",
   "version": "1.0.0",
+  "description": "Controle múltiplos projetores, TVs e painéis de LED em tempo real.",
+  "author": "abmael-dev <191144904+abmael-dev@users.noreply.github.com>",
   "private": true,
   "type": "module",
   "main": "./out/main/index.cjs",
