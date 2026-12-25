@@ -29,22 +29,32 @@ export function IdleLayer({ bg }: { bg: IdleBackground }) {
 
 function VideoLayer({ media, live, preview }: { media: MediaItem; live: ScreenLive; preview?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null)
-  useEffect(() => {
+  const syncVideo = () => {
     const v = ref.current
     if (!v) return
     const expected = live.playing ? (Date.now() - live.startedAt) / 1000 : live.pausedAt
-    const dur = v.duration || media.durationSec || 0
-    const target = media.loop && dur ? expected % dur : expected
-    if (Math.abs(v.currentTime - target) > 0.4) v.currentTime = Math.max(0, target)
+    const dur = (Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0) || media.durationSec || 0
+    const target = media.loop && dur ? expected % dur : (dur ? Math.min(expected, dur) : expected)
+    if (v.readyState >= 1 && Math.abs(v.currentTime - target) > 0.4) v.currentTime = Math.max(0, target)
     const vol = Math.min(1, Math.max(0, live.volume ?? 1))
     v.volume = vol
     v.muted = !!preview || !live.audio || vol === 0
     if (live.playing) v.play().catch(() => { v.muted = true; v.play().catch(() => {}) })
     else v.pause()
-  }, [live, media, preview])
+  }
+
+  useEffect(syncVideo, [live, media, preview])
 
   if (media.src) {
-    return <video ref={ref} src={media.src} loop={media.loop} className="absolute inset-0 h-full w-full bg-black object-contain" />
+    return (
+      <video
+        ref={ref}
+        src={media.src}
+        loop={media.loop}
+        onLoadedMetadata={syncVideo}
+        className="absolute inset-0 h-full w-full bg-black object-contain"
+      />
+    )
   }
   // vídeo de demonstração (sem arquivo): gradiente animado
   return (

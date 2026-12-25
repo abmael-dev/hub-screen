@@ -42,7 +42,7 @@ export function handleMediaProtocol() {
       if (m) {
         let start = m[1] ? Number(m[1]) : 0
         let end = m[2] ? Number(m[2]) : size - 1
-        if (!m[1] && m[2]) { start = size - Number(m[2]); end = size - 1 }
+        if (!m[1] && m[2]) { start = Math.max(0, size - Number(m[2])); end = size - 1 }
         end = Math.min(end, size - 1)
         if (start > end || start >= size) {
           return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } })

@@ -219,15 +219,19 @@ export function App() {
     } catch { /* ignore */ }
   }
 
+  const syncCurrentProjectName = (clean: string) => {
+    try {
+      const lastId = localStorage.getItem(LAST_PROJECT_KEY)
+      if (lastId) saveProjects(projects.map((p) => (p.id === lastId ? { ...p, name: clean, updatedAt: 'Agora' } : p)))
+    } catch { /* ignore */ }
+  }
+
   const commitProjectName = () => {
     const clean = draftProjectName.trim().slice(0, LIMITS.projectName)
     if (!clean) { setDraftProjectName(projectName); return }
     if (clean !== projectName) {
       useHub.getState().setProjectName(clean)
-      try {
-        const lastId = localStorage.getItem(LAST_PROJECT_KEY)
-        if (lastId) saveProjects(projects.map((p) => (p.id === lastId ? { ...p, name: clean, updatedAt: 'Agora' } : p)))
-      } catch { /* ignore */ }
+      syncCurrentProjectName(clean)
     }
   }
 
@@ -258,7 +262,7 @@ export function App() {
     }
 
     if (view === 'screens') {
-      return <Welcome onContinue={() => setView('workspace')} />
+      return <Welcome onContinue={() => setView('workspace')} onProjectRenamed={syncCurrentProjectName} />
     }
 
     const toggleOutputs = () => useHub.getState().setOutputsOpen(!outputsOpen)

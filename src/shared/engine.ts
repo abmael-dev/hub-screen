@@ -125,7 +125,7 @@ function send(s: AppState, mediaId: string, target: ScreenTarget, index = 0, now
 function goRundown(s: AppState, i: number, now = Date.now()): AppState {
   const it = s.rundown[i]
   if (!it) return s
-  if (it.screens && Object.keys(it.screens).length > 0) {
+  if (it.screens) {
     const live = { ...s.live }
     let audioAssigned = false
     for (const sc of s.screens) {
@@ -209,14 +209,26 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
     case 'togglePlay': {
       const cur = s.live[c.screenId]
       if (!cur?.mediaId) return s
+      const m = s.library.find((x) => x.id === cur.mediaId)
+      const dur = m?.durationSec ?? 0
       // aplica a todas as telas que exibem a mesma mídia (mantém sincronia)
       const live = { ...s.live }
-      const pos = cur.playing ? (now - cur.startedAt) / 1000 : cur.pausedAt
+      const rawPos = cur.playing ? (now - cur.startedAt) / 1000 : cur.pausedAt
+      // Se vídeo sem loop já chegou ao fim, reinicia do início
+      if (cur.playing && dur > 0 && !m?.loop && rawPos >= dur) {
+        for (const [id, l] of Object.entries(live)) {
+          if (l.mediaId !== cur.mediaId) continue
+          live[id] = { ...l, playing: true, startedAt: now, pausedAt: 0 }
+        }
+        return { ...s, live }
+      }
+      const pos = dur > 0 && m?.loop ? rawPos % dur : (dur > 0 ? Math.min(rawPos, dur) : rawPos)
+      const resumePos = !cur.playing && dur > 0 && !m?.loop && pos >= dur ? 0 : pos
       for (const [id, l] of Object.entries(live)) {
         if (l.mediaId !== cur.mediaId) continue
         live[id] = cur.playing
           ? { ...l, playing: false, pausedAt: pos }
-          : { ...l, playing: true, startedAt: now - pos * 1000 }
+          : { ...l, playing: true, startedAt: now - resumePos * 1000, pausedAt: resumePos }
       }
       return { ...s, live }
     }
@@ -369,11 +381,20 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
       for (const [sid, l] of Object.entries(live)) {
         if (l.mediaId === c.id) live[sid] = { ...emptyLive(), blackout: l.blackout }
       }
+      const rundown = s.rundown
+        .filter((r) => r.screens || r.mediaId !== c.id)
+        .map((r) => {
+          if (!r.screens) return r
+          const nextScreens = Object.fromEntries(Object.entries(r.screens).filter(([, mid]) => mid !== c.id))
+          return { ...r, screens: nextScreens }
+        })
+      const cursor = s.cursor >= rundown.length ? -1 : s.cursor
       return {
         ...s,
         live,
         library: s.library.filter((m) => m.id !== c.id),
-        rundown: s.rundown.filter((r) => r.mediaId !== c.id)
+        rundown,
+        cursor
       }
     }
 

@@ -7,9 +7,10 @@ import { isElectron, useHub } from '@/store/hub'
 
 interface Props {
   onContinue: () => void
+  onProjectRenamed?: (name: string) => void
 }
 
-export function Welcome({ onContinue }: Props) {
+export function Welcome({ onContinue, onProjectRenamed }: Props) {
   const savedScreens = useHub((s) => s.screens)
   const savedProjectName = useHub((s) => s.projectName)
   const displays = useHub((s) => s.displays)
@@ -73,7 +74,9 @@ export function Welcome({ onContinue }: Props) {
   }
 
   const handleSave = () => {
-    applySettings(draftScreens, undefined, draftName.trim() || savedProjectName)
+    const nextName = draftName.trim() || savedProjectName
+    applySettings(draftScreens, undefined, nextName)
+    if (nextName !== savedProjectName) onProjectRenamed?.(nextName)
     onContinue()
   }
 

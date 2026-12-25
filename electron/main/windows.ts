@@ -61,6 +61,7 @@ export function createControlWindow(): BrowserWindow {
 export function createOutputWindow(sc: ScreenConfig, display?: Electron.Display): BrowserWindow {
   const base: Electron.BrowserWindowConstructorOptions = {
     title: `Hub Screen — ${sc.name}`,
+    icon: appIcon,
     backgroundColor: '#000000',
     show: false,
     autoHideMenuBar: true,

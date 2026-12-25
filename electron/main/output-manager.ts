@@ -12,6 +12,7 @@ interface Entry { win: BrowserWindow; displayId: number | undefined }
 export class OutputManager extends EventEmitter {
   private windows = new Map<string, Entry>()
   private open = false
+  private syncing = false
   private lastSignature = ''
 
   constructor(private state: StateService, private displays: DisplayManager) {
@@ -55,25 +56,30 @@ export class OutputManager extends EventEmitter {
 
   /** Garante uma janela por tela ativa; recria se o monitor mudou; fecha as removidas. */
   private sync(force = false) {
-    const wanted = this.state.get().screens.filter((s) => s.enabled && s.role === 'projection')
-    const wantedIds = new Set(wanted.map((s) => s.id))
+    this.syncing = true
+    try {
+      const wanted = this.state.get().screens.filter((s) => s.enabled && s.role === 'projection')
+      const wantedIds = new Set(wanted.map((s) => s.id))
 
-    for (const [id, e] of this.windows) {
-      if (!wantedIds.has(id) || e.win.isDestroyed()) { if (!e.win.isDestroyed()) e.win.destroy(); this.windows.delete(id) }
-    }
-    for (const sc of wanted) {
-      const cur = this.windows.get(sc.id)
-      const rawDisplay = this.displays.find(sc.displayId)
-      // Monitor principal sempre abre como janela flutuante para não cobrir o controle
-      const display = rawDisplay && !this.displays.isPrimary(rawDisplay.id) ? rawDisplay : undefined
-      const effective = display?.id
-      if (cur && cur.displayId === effective && !force) continue
-      if (cur && cur.displayId === effective && force) {
-        if (display) cur.win.setBounds(display.bounds)
-        continue
+      for (const [id, e] of this.windows) {
+        if (!wantedIds.has(id) || e.win.isDestroyed()) { if (!e.win.isDestroyed()) e.win.destroy(); this.windows.delete(id) }
       }
-      if (cur) { cur.win.destroy(); this.windows.delete(sc.id) }
-      this.create(sc)
+      for (const sc of wanted) {
+        const cur = this.windows.get(sc.id)
+        const rawDisplay = this.displays.find(sc.displayId)
+        // Monitor principal sempre abre como janela flutuante para não cobrir o controle
+        const display = rawDisplay && !this.displays.isPrimary(rawDisplay.id) ? rawDisplay : undefined
+        const effective = display?.id
+        if (cur && cur.displayId === effective && !force) continue
+        if (cur && cur.displayId === effective && force) {
+          if (display) cur.win.setBounds(display.bounds)
+          continue
+        }
+        if (cur) { cur.win.destroy(); this.windows.delete(sc.id) }
+        this.create(sc)
+      }
+    } finally {
+      this.syncing = false
     }
   }
 
@@ -85,6 +91,10 @@ export class OutputManager extends EventEmitter {
     win.on('closed', () => {
       const e = this.windows.get(sc.id)
       if (e?.win === win) this.windows.delete(sc.id)
+      if (!this.syncing && this.open && this.windows.size === 0) {
+        this.open = false
+        this.emit('change', false)
+      }
     })
   }
 }
