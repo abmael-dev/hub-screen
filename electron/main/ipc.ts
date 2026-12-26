@@ -28,6 +28,7 @@ export function registerIpc({ state, media, displays, outputs }: Deps) {
     if (!Array.isArray(paths) || !paths.every((p) => typeof p === 'string')) throw new Error('paths inválidos')
     return media.importPaths(paths, BrowserWindow.fromWebContents(e.sender) ?? undefined)
   })
+  ipcMain.handle(IPC.pickDialog, (e) => media.pickDialog(BrowserWindow.fromWebContents(e.sender) ?? undefined))
   ipcMain.handle(IPC.importDialog, (e) => media.importDialog(BrowserWindow.fromWebContents(e.sender) ?? undefined))
 
   ipcMain.handle(IPC.getDisplays, () => displays.list())

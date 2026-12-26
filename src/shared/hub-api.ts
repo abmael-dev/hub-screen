@@ -21,6 +21,8 @@ export interface HubApi {
 
   /** Importa arquivos por caminho absoluto (copiados para a biblioteca do app). */
   importPaths(paths: string[]): Promise<MediaItem[]>
+  /** Abre o diálogo nativo e retorna apenas os caminhos escolhidos (sem importar ainda). */
+  pickDialog(): Promise<string[]>
   /** Abre o diálogo nativo de importação. */
   importDialog(): Promise<MediaItem[]>
   /** Caminho absoluto de um File vindo de <input type=file> ou drag & drop. */
@@ -52,6 +54,7 @@ export const IPC = {
   command: 'hub:command',
   state: 'hub:state',
   importPaths: 'media:importPaths',
+  pickDialog: 'media:pickDialog',
   importDialog: 'media:importDialog',
   getDisplays: 'screens:getDisplays',
   displays: 'screens:displays',

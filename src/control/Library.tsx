@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Check, Film, GripVertical, Image as ImageIcon, ListPlus, PanelLeftClose, Presentation, Repeat, Search, SendHorizontal, Trash2, Upload } from 'lucide-react'
 import type { MediaItem, MediaKind, ScreenTarget } from '@/shared/types'
-import { isElectron, kindLabel, targetLabel, useHub } from '@/store/hub'
+import { ALL_SCREENS_ID, isElectron, kindLabel, useHub } from '@/store/hub'
 import { Popover } from '@/components/ui'
 import { PdfSlide } from '@/components/PdfSlide'
 
@@ -43,13 +43,11 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
   const importing = useHub((s) => s.importing)
   const recentMediaIds = useHub((s) => s.recentMediaIds)
   const send = useHub((s) => s.send)
+  const select = useHub((s) => s.select)
   const removeMedia = useHub((s) => s.removeMedia)
   const addToRundown = useHub((s) => s.addToRundown)
   const importFiles = useHub((s) => s.importFiles)
   const importDialog = useHub((s) => s.importDialog)
-  const defaultTarget = useHub((s) => s.defaultTarget)
-  const screens = useHub((s) => s.screens)
-  const groups = useHub((s) => s.groups)
   const [tab, setTab] = useState<MediaKind>('video')
   const [q, setQ] = useState('')
   const [fileDropOver, setFileDropOver] = useState(false)
@@ -255,9 +253,9 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
             draggable
             tabIndex={0}
             onDragStart={(e) => { e.dataTransfer.setData('application/hub-media', m.id); e.dataTransfer.effectAllowed = 'copy' }}
-            onDoubleClick={() => send(m.id, defaultTarget)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) send(m.id, defaultTarget) }}
-            title={`${m.title}\nArraste para uma tela ou para o roteiro · duplo clique ou Enter envia para o destino padrão`}
+            onDoubleClick={() => { send(m.id, { type: 'all' }); select(ALL_SCREENS_ID) }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) { send(m.id, { type: 'all' }); select(ALL_SCREENS_ID) } }}
+            title={`${m.title}\nArraste para uma tela ou para o roteiro · duplo clique ou Enter envia para todas as telas`}
             className={`group relative flex cursor-grab items-center gap-2.5 rounded-xl border border-transparent bg-panel2 p-2 outline-none transition-colors hover:border-line2 focus-visible:border-accent2 active:cursor-grabbing ${justArrived ? 'anim-import-arrived' : ''}`}
           >
             <GripVertical size={14} className="shrink-0 text-white/20 transition-colors group-hover:text-subtle" aria-hidden />
@@ -333,7 +331,7 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
       )}
 
       <p className="mt-2 px-1 text-xs text-subtle">
-        {items.length} {items.length === 1 ? 'item' : 'itens'} · duplo clique envia para <span className="text-muted">{targetLabel({ screens, groups }, defaultTarget)}</span>
+        {items.length} {items.length === 1 ? 'item' : 'itens'} · duplo clique envia para <span className="text-muted">todas as telas</span>
       </p>
     </section>
   )

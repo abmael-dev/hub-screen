@@ -154,7 +154,7 @@ export class MediaService {
     return items
   }
 
-  async importDialog(parent?: BrowserWindow): Promise<MediaItem[]> {
+  async pickDialog(parent?: BrowserWindow): Promise<string[]> {
     const opts: Electron.OpenDialogOptions = {
       title: 'Importar mídia',
       properties: ['openFile', 'multiSelections'],
@@ -166,7 +166,12 @@ export class MediaService {
       ]
     }
     const res = parent ? await dialog.showOpenDialog(parent, opts) : await dialog.showOpenDialog(opts)
-    if (res.canceled) return []
-    return this.importPaths(res.filePaths, parent)
+    return res.canceled ? [] : res.filePaths
+  }
+
+  async importDialog(parent?: BrowserWindow): Promise<MediaItem[]> {
+    const paths = await this.pickDialog(parent)
+    if (!paths.length) return []
+    return this.importPaths(paths, parent)
   }
 }

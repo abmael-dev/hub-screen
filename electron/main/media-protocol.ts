@@ -20,7 +20,7 @@ export const mediaUrl = (fileName: string) => `${MEDIA_SCHEME}://media/${encodeU
 /** Deve ser chamado ANTES de app.ready. */
 export function registerMediaScheme() {
   protocol.registerSchemesAsPrivileged([
-    { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } }
+    { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }
   ])
 }
 
@@ -52,13 +52,24 @@ export function handleMediaProtocol() {
         return new Response(body, {
           status: 206,
           headers: {
-            'Content-Type': type, 'Accept-Ranges': 'bytes',
-            'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1)
+            'Content-Type': type,
+            'Accept-Ranges': 'bytes',
+            'Access-Control-Allow-Origin': '*',
+            'Content-Range': `bytes ${start}-${end}/${size}`,
+            'Content-Length': String(end - start + 1)
           }
         })
       }
       const body = Readable.toWeb(createReadStream(file)) as ReadableStream
-      return new Response(body, { status: 200, headers: { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': String(size) } })
+      return new Response(body, {
+        status: 200,
+        headers: {
+          'Content-Type': type,
+          'Accept-Ranges': 'bytes',
+          'Access-Control-Allow-Origin': '*',
+          'Content-Length': String(size)
+        }
+      })
     } catch {
       return new Response('Not found', { status: 404 })
     }

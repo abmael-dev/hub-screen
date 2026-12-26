@@ -273,29 +273,48 @@ export const useHub = create<HubStore>()((_set, get) => ({
   },
   async importDialog() {
     if (!window.hub) return []
-    const tokenId = uid()
-    useHub.setState((s) => ({
-      importing: [{ id: tokenId, title: 'Importando mídia…', kind: 'slide', stage: 'Processando arquivo…', progress: 16 }, ...s.importing]
-    }))
-    const ticker = setInterval(() => {
+    // Primeiro abre o seletor nativo sem mostrar animação; só anima depois que a pessoa escolher os arquivos
+    const filePaths = await window.hub.pickDialog()
+    if (!filePaths.length) return []
+
+    const placeholders: ImportingItem[] = filePaths.map((p) => {
+      const title = p.split(/[\\/]/).pop() || 'Arquivo'
+      const lower = title.toLowerCase()
+      const kind: MediaKind =
+        lower.endsWith('.pdf') || lower.endsWith('.pptx')
+          ? 'slide'
+          : /\.(mp4|m4v|webm|mov|mkv|ogv)$/.test(lower)
+            ? 'video'
+            : 'image'
+      const stage = lower.endsWith('.pptx')
+        ? 'Convertendo apresentação…'
+        : kind === 'slide'
+          ? 'Lendo páginas do PDF…'
+          : 'Carregando arquivo…'
+      return { id: uid(), title, kind, stage, progress: 14 }
+    })
+
+    const placeholderIds = new Set(placeholders.map((p) => p.id))
+    const updatePlaceholders = (fn: (p: ImportingItem) => ImportingItem) => {
       useHub.setState((s) => ({
-        importing: s.importing.map((x) =>
-          x.id === tokenId && x.progress < 82
-            ? { ...x, progress: Math.min(82, x.progress + Math.max(2, Math.round((84 - x.progress) * 0.14))) }
-            : x
-        )
+        importing: s.importing.map((x) => (placeholderIds.has(x.id) ? fn(x) : x))
       }))
-    }, 200)
+    }
+    useHub.setState((s) => ({ importing: [...placeholders, ...s.importing] }))
+
+    const ticker = setInterval(() => {
+      updatePlaceholders((p) => ({
+        ...p,
+        progress: p.progress < 82 ? Math.min(82, p.progress + Math.max(2, Math.round((84 - p.progress) * 0.16))) : p.progress
+      }))
+    }, 180)
+
     try {
-      const items = await window.hub.importDialog()
+      const items = await window.hub.importPaths(filePaths)
       if (items.length) {
-        useHub.setState((s) => ({
-          importing: s.importing.map((x) => (x.id === tokenId ? { ...x, title: items[0].title, stage: 'Preparando prévia…', progress: 92 } : x))
-        }))
+        updatePlaceholders((p) => ({ ...p, stage: 'Preparando prévia…', progress: 92 }))
         await enrich(items)
-        useHub.setState((s) => ({
-          importing: s.importing.map((x) => (x.id === tokenId ? { ...x, stage: 'Pronto', progress: 100 } : x))
-        }))
+        updatePlaceholders((p) => ({ ...p, stage: 'Pronto', progress: 100 }))
         await new Promise((r) => setTimeout(r, 180))
         const ids = items.map((m) => m.id)
         useHub.setState((s) => ({ recentMediaIds: [...ids, ...s.recentMediaIds] }))
@@ -306,7 +325,7 @@ export const useHub = create<HubStore>()((_set, get) => ({
       return items
     } finally {
       clearInterval(ticker)
-      useHub.setState((s) => ({ importing: s.importing.filter((x) => x.id !== tokenId) }))
+      useHub.setState((s) => ({ importing: s.importing.filter((x) => !placeholderIds.has(x.id)) }))
     }
   },
   removeMedia: (id) => dispatch({ type: 'removeMedia', id }),

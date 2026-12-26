@@ -15,6 +15,7 @@ const api: HubApi = {
   onState: (cb) => on<AppState>(IPC.state, cb),
 
   importPaths: (paths) => ipcRenderer.invoke(IPC.importPaths, paths),
+  pickDialog: () => ipcRenderer.invoke(IPC.pickDialog),
   importDialog: () => ipcRenderer.invoke(IPC.importDialog),
   pathForFile: (file) => webUtils.getPathForFile(file),
 
