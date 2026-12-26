@@ -1,4 +1,4 @@
-name: Build Linux & macOS Installers
+name: Build Installers (Windows, Linux & macOS)
 
 on:
   workflow_dispatch:
@@ -19,9 +19,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - os: windows-latest
+            script: dist:win
           - os: ubuntu-latest
             script: dist:linux
-          - os: macos-15
+          - os: macos-14
             script: dist:mac
 
     steps:
@@ -51,6 +53,7 @@ jobs:
         with:
           name: installers-${{ matrix.os }}
           path: |
+            release/*.exe
             release/*.dmg
             release/*.AppImage
             release/*.deb
@@ -63,7 +66,7 @@ jobs:
           TAG: ${{ inputs.release_tag }}
         run: |
           shopt -s nullglob
-          files=(release/*.dmg release/*.AppImage release/*.deb)
+          files=(release/*.exe release/*.dmg release/*.AppImage release/*.deb)
           if [ ${#files[@]} -eq 0 ]; then
             echo "Nenhum instalador encontrado em release/"
             exit 1
