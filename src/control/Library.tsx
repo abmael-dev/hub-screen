@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Film, GripVertical, Image as ImageIcon, ListPlus, PanelLeftClose, Presentation, Repeat, Search, SendHorizontal, Trash2, Upload } from 'lucide-react'
+import { Check, Film, GripVertical, Image as ImageIcon, ListPlus, PanelLeftClose, Presentation, Repeat, Search, SendHorizontal, Trash2, Upload } from 'lucide-react'
 import type { MediaItem, MediaKind, ScreenTarget } from '@/shared/types'
 import { isElectron, kindLabel, targetLabel, useHub } from '@/store/hub'
 import { Popover } from '@/components/ui'
@@ -40,6 +40,8 @@ function Thumb({ m }: { m: MediaItem }) {
 
 export function Library({ onCollapse }: { onCollapse?: () => void }) {
   const library = useHub((s) => s.library)
+  const importing = useHub((s) => s.importing)
+  const recentMediaIds = useHub((s) => s.recentMediaIds)
   const send = useHub((s) => s.send)
   const removeMedia = useHub((s) => s.removeMedia)
   const addToRundown = useHub((s) => s.addToRundown)
@@ -81,6 +83,13 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
     setFileDropOver(false)
     if (!e.dataTransfer.files?.length) return
     e.preventDefault()
+    const first = e.dataTransfer.files[0]
+    if (first) {
+      const lower = first.name.toLowerCase()
+      if (lower.endsWith('.pdf') || lower.endsWith('.pptx')) setTab('slide')
+      else if (first.type.startsWith('video/')) setTab('video')
+      else if (first.type.startsWith('image/')) setTab('image')
+    }
     const added = await importFiles(e.dataTransfer.files)
     if (added[0]) setTab(added[0].kind)
   }
@@ -115,10 +124,17 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
           ref={fileRef}
           type="file"
           multiple
-          accept="video/*,image/*,.pdf,application/pdf"
+          accept="video/*,image/*,.pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
           hidden
           onChange={async (e) => {
             if (e.target.files?.length) {
+              const first = e.target.files[0]
+              if (first) {
+                const lower = first.name.toLowerCase()
+                if (lower.endsWith('.pdf') || lower.endsWith('.pptx')) setTab('slide')
+                else if (first.type.startsWith('video/')) setTab('video')
+                else if (first.type.startsWith('image/')) setTab('image')
+              }
               const added = await importFiles(e.target.files)
               if (added[0]) setTab(added[0].kind)
             }
@@ -155,7 +171,85 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
       </div>
 
       <div className="-mr-1 min-h-0 flex-1 space-y-1.5 overflow-auto pr-1">
-        {items.map((m) => (
+        {importing.map((up) => {
+          const KindIcon = up.kind === 'video' ? Film : up.kind === 'image' ? ImageIcon : Presentation
+          const pct = Math.min(100, Math.max(0, Math.round(up.progress)))
+          const done = pct >= 100
+          return (
+            <div
+              key={up.id}
+              role="status"
+              aria-live="polite"
+              className="anim-import-in relative overflow-hidden rounded-xl border border-line2 bg-panel2 p-2 shadow-[0_6px_18px_-8px_rgb(0_0_0/0.6)]"
+            >
+              <div className="flex items-center gap-2.5">
+                {/* Miniatura com preenchimento líquido crescente (estilo Canva) */}
+                <div className="relative grid h-11 w-[4.5rem] shrink-0 place-items-center overflow-hidden rounded-md bg-bg ring-1 ring-white/10">
+                  <div
+                    className="absolute inset-0 origin-bottom transition-transform duration-300 ease-out"
+                    style={{ transform: `translateY(${100 - pct}%)` }}
+                  >
+                    {/* Crista da onda em SVG */}
+                    <svg
+                      viewBox="0 0 144 12"
+                      preserveAspectRatio="none"
+                      aria-hidden
+                      className="anim-import-wave absolute -top-2 left-0 h-2.5 w-[200%]"
+                    >
+                      <path
+                        d="M0 6 Q 18 0, 36 6 T 72 6 T 108 6 T 144 6 L 144 12 L 0 12 Z"
+                        fill={done ? 'rgb(47 210 122 / 0.48)' : 'rgb(70 100 255 / 0.46)'}
+                      />
+                    </svg>
+                    <div
+                      className={`h-full w-full ${
+                        done ? 'bg-live/40' : 'bg-accent/35'
+                      }`}
+                    />
+                  </div>
+                  <div className="relative z-10 flex flex-col items-center justify-center">
+                    {done ? (
+                      <Check size={15} strokeWidth={2.5} className="text-white drop-shadow" />
+                    ) : (
+                      <span className="text-[11px] font-semibold tabular-nums text-white drop-shadow">
+                        {pct}%
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium text-fg">{up.title}</div>
+                  <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+                    <KindIcon size={11} strokeWidth={1.75} className={done ? 'text-live' : 'text-accent2'} aria-hidden />
+                    <span className="truncate">{up.stage}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Barra hairline determinística na base do card */}
+              <div className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-white/8">
+                <div
+                  className={`relative h-full w-full origin-left transition-transform duration-300 ease-out ${
+                    done ? 'bg-live' : 'bg-accent'
+                  }`}
+                  style={{ transform: `scaleX(${pct / 100})` }}
+                >
+                  {!done && (
+                    <span
+                      aria-hidden
+                      className="anim-import-sheen absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/65 to-transparent"
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          )
+        })}
+
+        {items.map((m) => {
+          const justArrived = recentMediaIds.includes(m.id)
+          return (
           <div
             key={m.id}
             draggable
@@ -164,7 +258,7 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
             onDoubleClick={() => send(m.id, defaultTarget)}
             onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) send(m.id, defaultTarget) }}
             title={`${m.title}\nArraste para uma tela ou para o roteiro · duplo clique ou Enter envia para o destino padrão`}
-            className="group relative flex cursor-grab items-center gap-2.5 rounded-xl border border-transparent bg-panel2 p-2 outline-none transition-colors hover:border-line2 focus-visible:border-accent2 active:cursor-grabbing"
+            className={`group relative flex cursor-grab items-center gap-2.5 rounded-xl border border-transparent bg-panel2 p-2 outline-none transition-colors hover:border-line2 focus-visible:border-accent2 active:cursor-grabbing ${justArrived ? 'anim-import-arrived' : ''}`}
           >
             <GripVertical size={14} className="shrink-0 text-white/20 transition-colors group-hover:text-subtle" aria-hidden />
             <Thumb m={m} />
@@ -198,9 +292,10 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
               </Popover>
             </div>
           </div>
-        ))}
+          )
+        })}
 
-        {items.length === 0 && (
+        {items.length === 0 && importing.length === 0 && (
           <div className="flex h-full min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-line px-5 py-8 text-center">
             <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-panel2 text-muted ring-1 ring-line">
               <ActiveIcon size={18} strokeWidth={1.75} aria-hidden />
@@ -214,8 +309,8 @@ export function Library({ onCollapse }: { onCollapse?: () => void }) {
             ) : tab === 'slide' ? (
               <>
                 <p className="text-sm font-medium text-white">Nenhum slide ainda</p>
-                <p className="mt-1 max-w-[215px] text-xs leading-relaxed text-muted">Arraste apresentações em PDF para cá ou importe manualmente.</p>
-                <button className="btn btn-primary mt-4" onClick={openImport}><Upload size={14} /> Importar slides (PDF)</button>
+                <p className="mt-1 max-w-[220px] text-xs leading-relaxed text-muted">Arraste apresentações em PDF ou PPTX para cá ou importe manualmente.</p>
+                <button className="btn btn-primary mt-4" onClick={openImport}><Upload size={14} /> Importar slides (PDF / PPTX)</button>
               </>
             ) : (
               <>

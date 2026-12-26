@@ -16,6 +16,9 @@ export const LIMITS = {
   maxScreens: 6
 } as const
 
+/** ID especial de controlledScreenId para controlar todas as telas de projeção ao mesmo tempo. */
+export const ALL_SCREENS_ID = '__all__'
+
 export interface AppState extends SharedState {
   controlledScreenId: string
   defaultTarget: ScreenTarget
@@ -32,6 +35,9 @@ export type Command =
   | { type: 'togglePlay'; screenId: string }
   | { type: 'toggleAudio'; screenId: string }
   | { type: 'setVolume'; screenId: string; volume: number }
+  | { type: 'setFit'; screenId: string; fit: 'contain' | 'cover' }
+  | { type: 'setZoom'; screenId: string; zoom: number }
+  | { type: 'setPan'; screenId: string; panX?: number; panY?: number }
   | { type: 'toggleLoop'; mediaId: string }
   | { type: 'seek'; screenId: string; sec: number }
   | { type: 'setBackground'; screenId: string; bg: IdleBackground }
@@ -114,6 +120,14 @@ export function kindLabel(k: MediaKind) {
 
 const emptyLive = (): ScreenLive => ({ index: 0, blackout: false, playing: false, startedAt: 0, pausedAt: 0, audio: false, volume: 1 })
 
+/** Resolve quais IDs de tela devem receber comandos de controle (uma tela ou todas de projeção). */
+function controlTargets(s: AppState, screenId: string): string[] {
+  if (screenId === ALL_SCREENS_ID) {
+    return s.screens.filter((x) => x.enabled && x.role === 'projection').map((x) => x.id)
+  }
+  return screenId ? [screenId] : []
+}
+
 function send(s: AppState, mediaId: string, target: ScreenTarget, index = 0, now = Date.now()): AppState {
   const live = { ...s.live }
   resolveTarget(s, target).forEach((id, i) => {
@@ -155,36 +169,103 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
     }
 
     case 'toggleBlackout': {
-      const cur = s.live[c.screenId] ?? emptyLive()
-      return { ...s, live: { ...s.live, [c.screenId]: { ...cur, blackout: !cur.blackout } } }
+      const ids = controlTargets(s, c.screenId)
+      if (!ids.length) return s
+      const anyOff = ids.some((id) => !(s.live[id]?.blackout ?? false))
+      const live = { ...s.live }
+      for (const id of ids) {
+        const cur = live[id] ?? emptyLive()
+        live[id] = { ...cur, blackout: ids.length > 1 ? anyOff : !cur.blackout }
+      }
+      return { ...s, live }
     }
 
     case 'setGlobalBlackout': return { ...s, globalBlackout: c.on }
 
     case 'step': {
-      const cur = s.live[c.screenId]
-      const m = s.library.find((x) => x.id === cur?.mediaId)
-      const len = m?.pages?.length ?? m?.texts?.length ?? 0
-      if (!cur || len < 2) return s
-      const index = m?.loop
-        ? (cur.index + c.delta + len) % len
-        : Math.min(len - 1, Math.max(0, cur.index + c.delta))
-      return { ...s, live: { ...s.live, [c.screenId]: { ...cur, index } } }
+      const ids = controlTargets(s, c.screenId)
+      let changed = false
+      const live = { ...s.live }
+      for (const id of ids) {
+        const cur = live[id]
+        const m = s.library.find((x) => x.id === cur?.mediaId)
+        const len = m?.pages?.length ?? m?.texts?.length ?? 0
+        if (!cur || len < 2) continue
+        const index = m?.loop
+          ? (cur.index + c.delta + len) % len
+          : Math.min(len - 1, Math.max(0, cur.index + c.delta))
+        if (index !== cur.index) {
+          live[id] = { ...cur, index }
+          changed = true
+        }
+      }
+      return changed ? { ...s, live } : s
     }
 
     case 'toggleAudio': {
-      const cur = s.live[c.screenId]
-      if (!cur?.mediaId) return s
-      const nextAudio = !cur.audio
-      const nextVolume = nextAudio && (cur.volume ?? 1) === 0 ? 1 : (cur.volume ?? 1)
-      return { ...s, live: { ...s.live, [c.screenId]: { ...cur, audio: nextAudio, volume: nextVolume } } }
+      const ids = controlTargets(s, c.screenId).filter((id) => !!s.live[id]?.mediaId)
+      if (!ids.length) return s
+      const anyOn = ids.some((id) => !!s.live[id]?.audio && (s.live[id]?.volume ?? 1) > 0)
+      const nextAudio = !anyOn
+      const live = { ...s.live }
+      for (const id of ids) {
+        const cur = live[id]!
+        const nextVolume = nextAudio && (cur.volume ?? 1) === 0 ? 1 : (cur.volume ?? 1)
+        live[id] = { ...cur, audio: nextAudio, volume: nextVolume }
+      }
+      return { ...s, live }
     }
 
     case 'setVolume': {
-      const cur = s.live[c.screenId]
-      if (!cur?.mediaId) return s
+      const ids = controlTargets(s, c.screenId).filter((id) => !!s.live[id]?.mediaId)
+      if (!ids.length) return s
       const volume = Math.min(1, Math.max(0, c.volume))
-      return { ...s, live: { ...s.live, [c.screenId]: { ...cur, volume, audio: volume > 0 } } }
+      const live = { ...s.live }
+      for (const id of ids) {
+        live[id] = { ...live[id]!, volume, audio: volume > 0 }
+      }
+      return { ...s, live }
+    }
+
+    case 'setFit': {
+      const ids = controlTargets(s, c.screenId).filter((id) => !!s.live[id]?.mediaId)
+      if (!ids.length) return s
+      const live = { ...s.live }
+      for (const id of ids) {
+        const cur = live[id]!
+        const nextZoom = c.fit === 'cover' ? Math.max(1, cur.zoom ?? 1) : 1
+        live[id] = { ...cur, fit: c.fit, zoom: nextZoom }
+      }
+      return { ...s, live }
+    }
+
+    case 'setZoom': {
+      const ids = controlTargets(s, c.screenId).filter((id) => !!s.live[id]?.mediaId)
+      if (!ids.length) return s
+      const live = { ...s.live }
+      for (const id of ids) {
+        const cur = live[id]!
+        const minZoom = cur.fit === 'cover' ? 1 : 0.5
+        const zoom = Math.round(Math.min(2.5, Math.max(minZoom, c.zoom)) * 100) / 100
+        live[id] = { ...cur, zoom }
+      }
+      return { ...s, live }
+    }
+
+    case 'setPan': {
+      const ids = controlTargets(s, c.screenId).filter((id) => !!s.live[id]?.mediaId)
+      if (!ids.length) return s
+      const clamp = (v: number) => Math.round(Math.min(50, Math.max(-50, v)))
+      const live = { ...s.live }
+      for (const id of ids) {
+        const cur = live[id]!
+        live[id] = {
+          ...cur,
+          panX: c.panX !== undefined ? clamp(c.panX) : (cur.panX ?? 0),
+          panY: c.panY !== undefined ? clamp(c.panY) : (cur.panY ?? 0)
+        }
+      }
+      return { ...s, live }
     }
 
     case 'toggleLoop': {
@@ -207,38 +288,58 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
     }
 
     case 'togglePlay': {
+      const ids = controlTargets(s, c.screenId).filter((id) => !!s.live[id]?.mediaId)
+      if (!ids.length) return s
+      const live = { ...s.live }
+      if (c.screenId === ALL_SCREENS_ID) {
+        const anyPlaying = ids.some((id) => {
+          const l = live[id]!
+          const m = s.library.find((x) => x.id === l.mediaId)
+          if (m?.kind !== 'video') return false
+          const dur = m.durationSec ?? 0
+          const pos = (now - l.startedAt) / 1000
+          return l.playing && (m.loop || !dur || pos < dur)
+        })
+        for (const id of ids) {
+          const l = live[id]!
+          const m = s.library.find((x) => x.id === l.mediaId)
+          if (m?.kind !== 'video') continue
+          const dur = m.durationSec ?? 0
+          const rawPos = l.playing ? (now - l.startedAt) / 1000 : l.pausedAt
+          const pos = dur > 0 && m.loop ? rawPos % dur : (dur > 0 ? Math.min(rawPos, dur) : rawPos)
+          const resumePos = dur > 0 && !m.loop && pos >= dur ? 0 : pos
+          live[id] = anyPlaying
+            ? { ...l, playing: false, pausedAt: pos }
+            : { ...l, playing: true, startedAt: now - resumePos * 1000, pausedAt: resumePos }
+        }
+        return { ...s, live }
+      }
+      // Controla apenas a tela selecionada (para controlar todas, use "Controlar todas" / tecla 0)
       const cur = s.live[c.screenId]
       if (!cur?.mediaId) return s
       const m = s.library.find((x) => x.id === cur.mediaId)
       const dur = m?.durationSec ?? 0
-      // aplica a todas as telas que exibem a mesma mídia (mantém sincronia)
-      const live = { ...s.live }
       const rawPos = cur.playing ? (now - cur.startedAt) / 1000 : cur.pausedAt
       // Se vídeo sem loop já chegou ao fim, reinicia do início
       if (cur.playing && dur > 0 && !m?.loop && rawPos >= dur) {
-        for (const [id, l] of Object.entries(live)) {
-          if (l.mediaId !== cur.mediaId) continue
-          live[id] = { ...l, playing: true, startedAt: now, pausedAt: 0 }
-        }
+        live[c.screenId] = { ...cur, playing: true, startedAt: now, pausedAt: 0 }
         return { ...s, live }
       }
       const pos = dur > 0 && m?.loop ? rawPos % dur : (dur > 0 ? Math.min(rawPos, dur) : rawPos)
       const resumePos = !cur.playing && dur > 0 && !m?.loop && pos >= dur ? 0 : pos
-      for (const [id, l] of Object.entries(live)) {
-        if (l.mediaId !== cur.mediaId) continue
-        live[id] = cur.playing
-          ? { ...l, playing: false, pausedAt: pos }
-          : { ...l, playing: true, startedAt: now - resumePos * 1000, pausedAt: resumePos }
-      }
+      live[c.screenId] = cur.playing
+        ? { ...cur, playing: false, pausedAt: pos }
+        : { ...cur, playing: true, startedAt: now - resumePos * 1000, pausedAt: resumePos }
       return { ...s, live }
     }
 
     case 'seek': {
-      const cur = s.live[c.screenId]
-      if (!cur?.mediaId) return s
+      const ids = controlTargets(s, c.screenId).filter((id) => !!s.live[id]?.mediaId)
+      if (!ids.length) return s
       const live = { ...s.live }
-      for (const [id, l] of Object.entries(live)) {
-        if (l.mediaId === cur.mediaId) live[id] = { ...l, startedAt: now - c.sec * 1000, pausedAt: c.sec }
+      for (const id of ids) {
+        const l = live[id]!
+        live[id] = { ...l, startedAt: now - c.sec * 1000, pausedAt: c.sec }
       }
       return { ...s, live }
     }

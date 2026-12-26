@@ -44,11 +44,11 @@ async function bootstrap() {
     app.quit()
   })
 
-  // atalhos globais (funcionam mesmo com o foco em outro programa)
-  globalShortcut.register('CommandOrControl+Shift+B', () =>
+  // atalhos globais (Alt+Shift para não conflitar com Ctrl+Shift+Setas de seleção de texto no sistema)
+  globalShortcut.register('Alt+Shift+B', () =>
     state.dispatch({ type: 'setGlobalBlackout', on: !state.get().globalBlackout }))
-  globalShortcut.register('CommandOrControl+Shift+Right', () => state.dispatch({ type: 'nextRundown' }))
-  globalShortcut.register('CommandOrControl+Shift+Left', () => state.dispatch({ type: 'prevRundown' }))
+  globalShortcut.register('Alt+Shift+Right', () => state.dispatch({ type: 'nextRundown' }))
+  globalShortcut.register('Alt+Shift+Left', () => state.dispatch({ type: 'prevRundown' }))
 }
 
 app.on('second-instance', () => {

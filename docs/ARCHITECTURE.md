@@ -20,7 +20,7 @@
 | Área | Funcionalidade |
 |---|---|
 | **Telas** | Detecção automática de monitores/projetores com hotplug; até **6 telas**; nome, descrição, resolução, papel (projeção/retorno) e monitor físico por tela |
-| | Monitor principal sempre abre a saída como **janela flutuante** (não cobre o controle) |
+| | Monitor principal (Monitor 1) abre em **tela cheia** (`Esc` fecha a saída e volta ao controle) |
 | | **Grupos de telas** salvos |
 | | **Fundo de espera por tela**: logo, preto, grafite, branco ou imagem própria |
 | | **Tela preta** por tela e geral; **Limpar** por tela e todas |

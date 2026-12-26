@@ -155,7 +155,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
                       <option value="">Janela flutuante</option>
                       {displays.map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.label} ({d.width}×{d.height}){d.primary ? ' · Principal (flutuante)' : ''}
+                          {d.label} ({d.width}×{d.height}){d.primary ? ' · Principal (Monitor 1)' : ''}
                         </option>
                       ))}
                     </select>

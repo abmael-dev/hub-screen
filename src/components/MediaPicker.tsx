@@ -139,7 +139,7 @@ export function MediaPicker({
               className="menu-item text-accent2"
               onClick={() => { close(); onImport() }}
             >
-              <Upload size={13} strokeWidth={1.75} /> Importar slide (PDF), vídeo ou imagem…
+              <Upload size={13} strokeWidth={1.75} /> Importar slide (PDF / PPTX), vídeo ou imagem…
             </button>
             {allowScreenActions && (
               <div className="grid grid-cols-2 gap-1 pt-0.5">

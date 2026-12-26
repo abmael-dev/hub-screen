@@ -66,7 +66,7 @@ export function Welcome({ onContinue, onProjectRenamed }: Props) {
       const d = displays.find((x) => x.id === s.displayId)
       if (!d) return { label: 'Desconectada', connected: false }
       return {
-        label: d.primary ? `${d.label} · Flutuante` : `Conectada · ${d.label}`,
+        label: d.primary ? `Conectada · ${d.label} (Principal)` : `Conectada · ${d.label}`,
         connected: true
       }
     }
@@ -220,7 +220,7 @@ export function Welcome({ onContinue, onProjectRenamed }: Props) {
                             <option value="">Janela flutuante</option>
                             {displays.map((d) => (
                               <option key={d.id} value={d.id}>
-                                {d.label} ({d.width}×{d.height}){d.primary ? ' · Principal (flutuante)' : ''}
+                                {d.label} ({d.width}×{d.height}){d.primary ? ' · Principal (Monitor 1)' : ''}
                               </option>
                             ))}
                           </select>

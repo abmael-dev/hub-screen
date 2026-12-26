@@ -7,15 +7,25 @@ import { probePdfPages } from '@/components/pdf'
 import type { DisplayInfo } from '@/shared/hub-api'
 import type { IdleBackground, MediaItem, MediaKind, ScreenConfig, ScreenGroup, ScreenTarget } from '@/shared/types'
 
-export { resolveTarget, targetLabel, kindLabel } from '@/shared/engine'
+export { ALL_SCREENS_ID, resolveTarget, targetLabel, kindLabel } from '@/shared/engine'
 
 /** true quando rodando dentro do Electron (preload expôs window.hub). */
 export const isElectron = typeof window !== 'undefined' && !!window.hub
+
+export interface ImportingItem {
+  id: string
+  title: string
+  kind: MediaKind
+  stage: string
+  progress: number
+}
 
 interface Runtime {
   ready: boolean
   displays: DisplayInfo[]
   outputsOpen: boolean
+  importing: ImportingItem[]
+  recentMediaIds: string[]
 }
 
 interface Actions {
@@ -28,6 +38,9 @@ interface Actions {
   togglePlay(screenId: string): void
   toggleAudio(screenId: string): void
   setVolume(screenId: string, volume: number): void
+  setFit(screenId: string, fit: 'contain' | 'cover'): void
+  setZoom(screenId: string, zoom: number): void
+  setPan(screenId: string, pan: { panX?: number; panY?: number }): void
   toggleLoop(mediaId: string): void
   seek(screenId: string, sec: number): void
   setBackground(screenId: string, bg: IdleBackground): void
@@ -108,7 +121,8 @@ async function enrich(items: MediaItem[]) {
 }
 
 function kindOfFile(f: File): MediaKind | null {
-  if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) return 'slide'
+  const lower = f.name.toLowerCase()
+  if (f.type === 'application/pdf' || lower.endsWith('.pdf') || lower.endsWith('.pptx')) return 'slide'
   return f.type.startsWith('video/') ? 'video' : f.type.startsWith('image/') ? 'image' : null
 }
 
@@ -118,6 +132,8 @@ export const useHub = create<HubStore>()((_set, get) => ({
   ready: false,
   displays: [],
   outputsOpen: false,
+  importing: [],
+  recentMediaIds: [],
 
   dispatch,
   send: (mediaId, target, index) => dispatch({ type: 'send', mediaId, target, index }),
@@ -128,6 +144,9 @@ export const useHub = create<HubStore>()((_set, get) => ({
   togglePlay: (screenId) => dispatch({ type: 'togglePlay', screenId }),
   toggleAudio: (screenId) => dispatch({ type: 'toggleAudio', screenId }),
   setVolume: (screenId, volume) => dispatch({ type: 'setVolume', screenId, volume }),
+  setFit: (screenId, fit) => dispatch({ type: 'setFit', screenId, fit }),
+  setZoom: (screenId, zoom) => dispatch({ type: 'setZoom', screenId, zoom }),
+  setPan: (screenId, pan) => dispatch({ type: 'setPan', screenId, ...pan }),
   toggleLoop: (mediaId) => dispatch({ type: 'toggleLoop', mediaId }),
   seek: (screenId, sec) => dispatch({ type: 'seek', screenId, sec }),
   setBackground: (screenId, bg) => dispatch({ type: 'setBackground', screenId, bg }),
@@ -159,27 +178,136 @@ export const useHub = create<HubStore>()((_set, get) => ({
 
   async importFiles(files) {
     const list = Array.from(files)
-    if (window.hub) {
-      const paths = list.map((f) => window.hub!.pathForFile(f)).filter(Boolean)
-      const items = await window.hub.importPaths(paths)
-      void enrich(items)
+    const placeholders: ImportingItem[] = list
+      .map((f) => {
+        const kind = kindOfFile(f)
+        if (!kind) return null
+        const isPptx = f.name.toLowerCase().endsWith('.pptx')
+        return {
+          id: uid(),
+          title: f.name,
+          kind,
+          stage: isPptx ? 'Convertendo apresentação…' : kind === 'slide' ? 'Lendo páginas do PDF…' : 'Carregando arquivo…',
+          progress: 14
+        }
+      })
+      .filter((x): x is ImportingItem => x !== null)
+
+    const placeholderIds = new Set(placeholders.map((p) => p.id))
+    const updatePlaceholders = (fn: (p: ImportingItem) => ImportingItem) => {
+      if (!placeholderIds.size) return
+      useHub.setState((s) => ({
+        importing: s.importing.map((x) => (placeholderIds.has(x.id) ? fn(x) : x))
+      }))
+    }
+    const clearPlaceholders = () => {
+      if (!placeholderIds.size) return
+      useHub.setState((s) => ({ importing: s.importing.filter((x) => !placeholderIds.has(x.id)) }))
+    }
+    const markRecent = (items: MediaItem[]) => {
+      if (!items.length) return
+      const ids = items.map((m) => m.id)
+      useHub.setState((s) => ({ recentMediaIds: [...ids, ...s.recentMediaIds] }))
+      setTimeout(() => {
+        useHub.setState((s) => ({ recentMediaIds: s.recentMediaIds.filter((id) => !ids.includes(id)) }))
+      }, 750)
+    }
+
+    if (placeholders.length) {
+      useHub.setState((s) => ({ importing: [...placeholders, ...s.importing] }))
+    }
+
+    // Progresso suave assintótico enquanto arquivos/conversões rodam (para em ~82% até finalizar)
+    const ticker = placeholders.length
+      ? setInterval(() => {
+          updatePlaceholders((p) => ({
+            ...p,
+            progress: p.progress < 82 ? Math.min(82, p.progress + Math.max(2, Math.round((84 - p.progress) * 0.16))) : p.progress
+          }))
+        }, 180)
+      : null
+
+    try {
+      if (window.hub) {
+        const paths = list.map((f) => window.hub!.pathForFile(f)).filter(Boolean)
+        const items = await window.hub.importPaths(paths)
+        updatePlaceholders((p) => ({ ...p, stage: 'Preparando prévia…', progress: 92 }))
+        await enrich(items)
+        updatePlaceholders((p) => ({ ...p, stage: 'Pronto', progress: 100 }))
+        await new Promise((r) => setTimeout(r, 180))
+        markRecent(items)
+        return items
+      }
+      const items: MediaItem[] = []
+      for (const f of list) {
+        const kind = kindOfFile(f)
+        if (!kind) continue
+        if (f.name.toLowerCase().endsWith('.pptx')) {
+          try {
+            const res = await fetch('/__hub/convert-pptx', { method: 'POST', body: f })
+            if (!res.ok) continue
+            const pdfBlob = await res.blob()
+            const src = URL.createObjectURL(pdfBlob)
+            items.push({ id: uid(), kind: 'slide', title: f.name, gradient: 'linear-gradient(135deg,#181b26,#2d2a54)', src })
+          } catch (err) {
+            console.error('[media] falha ao converter pptx', f.name, err)
+          }
+          continue
+        }
+        const src = URL.createObjectURL(f)
+        items.push({ id: uid(), kind, title: f.name, gradient: 'linear-gradient(135deg,#2a2f4a,#4a3f7a)', src })
+      }
+      if (items.length) {
+        updatePlaceholders((p) => ({ ...p, stage: 'Preparando prévia…', progress: 92 }))
+        dispatch({ type: 'addMedia', items })
+        await enrich(items)
+        updatePlaceholders((p) => ({ ...p, stage: 'Pronto', progress: 100 }))
+        await new Promise((r) => setTimeout(r, 180))
+        markRecent(items)
+      }
       return items
+    } finally {
+      if (ticker) clearInterval(ticker)
+      clearPlaceholders()
     }
-    const items: MediaItem[] = []
-    for (const f of list) {
-      const kind = kindOfFile(f)
-      if (!kind) continue
-      const src = URL.createObjectURL(f)
-      items.push({ id: uid(), kind, title: f.name, gradient: 'linear-gradient(135deg,#2a2f4a,#4a3f7a)', src })
-    }
-    if (items.length) { dispatch({ type: 'addMedia', items }); void enrich(items) }
-    return items
   },
   async importDialog() {
     if (!window.hub) return []
-    const items = await window.hub.importDialog()
-    void enrich(items)
-    return items
+    const tokenId = uid()
+    useHub.setState((s) => ({
+      importing: [{ id: tokenId, title: 'Importando mídia…', kind: 'slide', stage: 'Processando arquivo…', progress: 16 }, ...s.importing]
+    }))
+    const ticker = setInterval(() => {
+      useHub.setState((s) => ({
+        importing: s.importing.map((x) =>
+          x.id === tokenId && x.progress < 82
+            ? { ...x, progress: Math.min(82, x.progress + Math.max(2, Math.round((84 - x.progress) * 0.14))) }
+            : x
+        )
+      }))
+    }, 200)
+    try {
+      const items = await window.hub.importDialog()
+      if (items.length) {
+        useHub.setState((s) => ({
+          importing: s.importing.map((x) => (x.id === tokenId ? { ...x, title: items[0].title, stage: 'Preparando prévia…', progress: 92 } : x))
+        }))
+        await enrich(items)
+        useHub.setState((s) => ({
+          importing: s.importing.map((x) => (x.id === tokenId ? { ...x, stage: 'Pronto', progress: 100 } : x))
+        }))
+        await new Promise((r) => setTimeout(r, 180))
+        const ids = items.map((m) => m.id)
+        useHub.setState((s) => ({ recentMediaIds: [...ids, ...s.recentMediaIds] }))
+        setTimeout(() => {
+          useHub.setState((s) => ({ recentMediaIds: s.recentMediaIds.filter((id) => !ids.includes(id)) }))
+        }, 750)
+      }
+      return items
+    } finally {
+      clearInterval(ticker)
+      useHub.setState((s) => ({ importing: s.importing.filter((x) => x.id !== tokenId) }))
+    }
   },
   removeMedia: (id) => dispatch({ type: 'removeMedia', id }),
   addText: (title, raw) => dispatch({ type: 'addText', title, raw }),
@@ -192,7 +320,7 @@ export const useHub = create<HubStore>()((_set, get) => ({
   },
   setOutputsOpen(open) {
     if (window.hub) { void window.hub.setOutputsOpen(open); return }
-    if (open) get().screens.filter((s) => s.enabled && s.role === 'projection').forEach((s) => get().openOutput(s.id))
+    if (open) get().screens.filter((s) => s.enabled).forEach((s) => get().openOutput(s.id))
     useHub.setState({ outputsOpen: open })
   },
   openOutput(screenId) {
@@ -212,7 +340,11 @@ export function initControl(): () => void {
       hub.onDisplays((displays) => useHub.setState({ displays })),
       hub.onOutputs((outputsOpen) => useHub.setState({ outputsOpen }))
     ]
-    void hub.getState().then((s) => useHub.setState({ ...s, ready: true }))
+    void hub.getState().then((s) => {
+      useHub.setState({ ...s, ready: true })
+      const needsEnrich = s.library.filter((m) => m.src && ((m.kind === 'slide' && !m.pages?.length) || (m.kind === 'video' && !m.durationSec)))
+      if (needsEnrich.length) void enrich(needsEnrich)
+    })
     void hub.getDisplays().then((displays) => useHub.setState({ displays }))
     void hub.getOutputsOpen().then((outputsOpen) => useHub.setState({ outputsOpen }))
     return () => offs.forEach((f) => f())
@@ -235,11 +367,12 @@ export function initControl(): () => void {
   channel = new BroadcastChannel(CH)
   channel.onmessage = (e) => {
     if (e.data?.type === 'hello') channel?.postMessage({ type: 'state', state: toAppState(useHub.getState()) })
+    else if (e.data?.type === 'cmd' && e.data.cmd) localApply(e.data.cmd as Command)
   }
   return () => { channel?.close(); channel = null }
 }
 
-/** Janela de saída: só escuta o estado. */
+/** Janela de saída: escuta o estado e pode despachar comandos (ex.: setas na tela de retorno). */
 export function subscribeOutput(cb: (s: AppState) => void): () => void {
   const hub = window.hub
   if (hub) {
@@ -251,4 +384,14 @@ export function subscribeOutput(cb: (s: AppState) => void): () => void {
   ch.onmessage = (e) => { if (e.data?.type === 'state') cb(e.data.state) }
   ch.postMessage({ type: 'hello' })
   return () => ch.close()
+}
+
+export function sendOutputCommand(cmd: Command) {
+  if (window.hub) {
+    void window.hub.command(cmd)
+    return
+  }
+  const ch = new BroadcastChannel(CH)
+  ch.postMessage({ type: 'cmd', cmd })
+  ch.close()
 }

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Eraser, ExternalLink, FileText, Film, ImageIcon, ChevronLeft, ChevronRight, MonitorOff, MonitorUp, Palette, Presentation, Repeat, Volume1, Volume2, VolumeX } from 'lucide-react'
+import { Eraser, ExternalLink, FileText, Film, ImageIcon, ChevronLeft, ChevronRight, Layers, MonitorOff, MonitorUp, Palette, Presentation, Repeat, Volume1, Volume2, VolumeX } from 'lucide-react'
 import type { ScreenConfig, ScreenTarget } from '@/shared/types'
 import { BACKGROUND_PRESETS } from '@/shared/seed'
-import { resolveTarget, targetLabel, useHub } from '@/store/hub'
+import { ALL_SCREENS_ID, resolveTarget, targetLabel, useHub } from '@/store/hub'
 import { ScreenView } from '@/components/ScreenView'
 import { Popover } from '@/components/ui'
 
@@ -65,11 +65,18 @@ function BackgroundMenu({ screen }: { screen: ScreenConfig }) {
 
 function ScreenCard({ screen }: { screen: ScreenConfig }) {
   const live = useHub((s) => s.live[screen.id])
+  const liveMap = useHub((s) => s.live)
+  const screens = useHub((s) => s.screens)
+  const rundown = useHub((s) => s.rundown)
+  const cursor = useHub((s) => s.cursor)
+  const projectName = useHub((s) => s.projectName)
+  const controlledScreenId = useHub((s) => s.controlledScreenId)
   const library = useHub((s) => s.library)
   const globalBlackout = useHub((s) => s.globalBlackout)
-  const selected = useHub((s) => s.controlledScreenId === screen.id)
+  const isStage = screen.role === 'stage'
+  const selected = controlledScreenId === screen.id || (controlledScreenId === ALL_SCREENS_ID && !isStage && screen.enabled)
   const { select, send, toggleBlackout, toggleAudio, setVolume, clear, step } = useHub.getState()
-  const media = library.find((m) => m.id === live?.mediaId)
+  const media = !isStage ? library.find((m) => m.id === live?.mediaId) : undefined
   const len = media?.pages?.length ?? media?.texts?.length ?? 0
 
   const [dragOver, setDragOver] = useState(false)
@@ -79,7 +86,7 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
 
   useEffect(() => () => { if (dropTimer.current) window.clearTimeout(dropTimer.current) }, [])
 
-  const isMediaDrag = (e: React.DragEvent) => e.dataTransfer.types.includes(MEDIA_MIME)
+  const isMediaDrag = (e: React.DragEvent) => !isStage && e.dataTransfer.types.includes(MEDIA_MIME)
 
   const handleDragEnter = (e: React.DragEvent) => {
     if (!isMediaDrag(e)) return
@@ -116,9 +123,10 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
     })
   }
 
-  const status = !screen.enabled ? 'off' : live?.blackout || globalBlackout ? 'black' : media ? 'live' : 'idle'
+  const status = !screen.enabled ? 'off' : live?.blackout || globalBlackout ? 'black' : isStage ? 'stage' : media ? 'live' : 'idle'
   const badge = {
     live: { label: 'Ao vivo', cls: 'bg-live text-[#06240f]' },
+    stage: { label: 'Retorno (palco)', cls: 'bg-accent text-white' },
     black: { label: 'Tela preta', cls: 'bg-danger text-white' },
     idle: { label: 'Fundo de espera', cls: 'bg-black/65 text-white/85' },
     off: { label: 'Desativada', cls: 'bg-black/65 text-white/70' }
@@ -151,7 +159,14 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
       )}
       <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
         <div className={`h-full w-full ${justDropped ? 'anim-drop-land' : ''}`}>
-          <ScreenView screen={screen} live={live} library={library} globalBlackout={globalBlackout} preview />
+          <ScreenView
+            screen={screen}
+            live={live}
+            library={library}
+            globalBlackout={globalBlackout}
+            preview
+            stageContext={isStage ? { screens, liveMap, controlledScreenId, rundown, cursor, projectName } : undefined}
+          />
         </div>
         <div className="absolute left-2 top-2 flex items-center gap-1.5">
           <span className={`flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
@@ -184,7 +199,7 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
         </div>
         <button className="btn btn-ghost btn-icon" title="Abrir janela de saída" aria-label={`Abrir janela de saída da ${screen.name}`} onClick={(e) => { e.stopPropagation(); openOutput(screen.id) }}><ExternalLink size={14} /></button>
       </div>
-      <div className="mt-1 flex h-4 items-center gap-1.5 text-xs">
+      <div className="mt-1 flex h-5 items-center gap-1.5 text-xs">
         {media
           ? (() => {
               const KindIcon = media.kind === 'video' ? Film : media.kind === 'image' ? ImageIcon : media.kind === 'slide' ? Presentation : FileText
@@ -226,15 +241,15 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
                         </div>
                         <button
                           type="button"
-                          className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] transition-colors ${
+                          className={`inline-flex h-5 shrink-0 cursor-pointer items-center justify-center gap-1 rounded px-1.5 text-[11px] leading-none transition-colors ${
                             hasAudio ? 'text-muted hover:bg-panel3 hover:text-white' : 'bg-danger/15 text-[#f48b95] hover:bg-danger/25'
                           }`}
                           aria-pressed={hasAudio}
                           title={hasAudio ? `Volume: ${pct}% · clique para silenciar` : 'Ativar som nesta tela'}
                           onClick={() => toggleAudio(screen.id)}
                         >
-                          <VolIcon size={12} strokeWidth={1.75} />
-                          <span>{hasAudio ? (pct < 100 ? `${pct}%` : 'Som') : 'Mudo'}</span>
+                          <VolIcon size={12} strokeWidth={1.75} className="block shrink-0" />
+                          <span className="leading-none">{hasAudio ? (pct < 100 ? `${pct}%` : 'Som') : 'Mudo'}</span>
                         </button>
                       </div>
                     )
@@ -242,13 +257,21 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
                 </>
               )
             })()
-          : <span className="text-subtle">Sem conteúdo no ar</span>}
+          : isStage
+            ? <span className="text-muted">Espelha slide atual + próximo + relógio</span>
+            : <span className="text-subtle">Sem conteúdo no ar</span>}
       </div>
 
-      <div className="mt-2.5 grid grid-cols-3 gap-1.5 xl:mt-3" onClick={(e) => e.stopPropagation()}>
+      <div className={`mt-2.5 grid gap-1.5 xl:mt-3 ${isStage ? 'grid-cols-2' : 'grid-cols-3'}`} onClick={(e) => e.stopPropagation()}>
         <button className={`btn btn-danger w-full min-w-0 !px-2 text-xs ${live?.blackout ? 'on' : ''}`} aria-pressed={!!live?.blackout} title="Tela preta (B)" onClick={() => toggleBlackout(screen.id)}><MonitorOff size={13} strokeWidth={1.75} className="shrink-0" /> <span className="truncate">Tela preta</span></button>
-        <button className="btn w-full min-w-0 !px-2 text-xs" title="Voltar ao fundo de espera (Esc)" disabled={!media} onClick={() => clear({ type: 'screen', screenId: screen.id })}><Eraser size={13} strokeWidth={1.75} className="shrink-0" /> <span className="truncate">Limpar</span></button>
-        <BackgroundMenu screen={screen} />
+        {isStage ? (
+          <button className="btn w-full min-w-0 !px-2 text-xs" onClick={() => openOutput(screen.id)}><ExternalLink size={13} strokeWidth={1.75} className="shrink-0" /> <span className="truncate">Abrir retorno</span></button>
+        ) : (
+          <>
+            <button className="btn w-full min-w-0 !px-2 text-xs" title="Voltar ao fundo de espera (Esc)" disabled={!media} onClick={() => clear({ type: 'screen', screenId: screen.id })}><Eraser size={13} strokeWidth={1.75} className="shrink-0" /> <span className="truncate">Limpar</span></button>
+            <BackgroundMenu screen={screen} />
+          </>
+        )}
       </div>
     </div>
   )
@@ -259,11 +282,22 @@ export function ScreenMap() {
   const groups = useHub((s) => s.groups)
   const defaultTarget = useHub((s) => s.defaultTarget)
   const setDefaultTarget = useHub((s) => s.setDefaultTarget)
+  const controlledScreenId = useHub((s) => s.controlledScreenId)
+  const select = useHub((s) => s.select)
   const clear = useHub((s) => s.clear)
   const live = useHub((s) => s.live)
 
   const shared = { screens, groups }
+  const controllingAll = controlledScreenId === ALL_SCREENS_ID
   const liveCount = Object.entries(live).filter(([id, l]) => l.mediaId && screens.some((s) => s.id === id)).length
+  const toggleControlAll = () => {
+    if (controllingAll) {
+      const first = screens.find((s) => s.enabled && s.role === 'projection') ?? screens[0]
+      if (first) select(first.id)
+    } else {
+      select(ALL_SCREENS_ID)
+    }
+  }
   const isDefault = (t: ScreenTarget) => JSON.stringify(t) === JSON.stringify(defaultTarget)
   const options: { label: string; target: ScreenTarget }[] = [
     { label: 'Todas', target: { type: 'all' } },
@@ -274,7 +308,18 @@ export function ScreenMap() {
   return (
     <section className="flex min-h-0 flex-col" aria-label="Mapa de telas">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Mapa de telas</h2>
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-lg font-semibold">Mapa de telas</h2>
+          <button
+            type="button"
+            className={`btn !px-2.5 !py-1 text-xs ${controllingAll ? 'btn-primary' : ''}`}
+            aria-pressed={controllingAll}
+            title="Controlar todas as telas de projeção ao mesmo tempo (tecla 0)"
+            onClick={toggleControlAll}
+          >
+            <Layers size={13} strokeWidth={1.75} /> {controllingAll ? 'Controlando todas' : 'Controlar todas'}
+          </button>
+        </div>
         <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted">
           <span className={`h-2 w-2 rounded-full ${liveCount ? 'bg-live' : 'bg-line2'}`} aria-hidden />
           <span className="tabular-nums">{liveCount} de {screens.length}</span> com conteúdo no ar

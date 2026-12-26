@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, ExternalLink, FolderKanban, MonitorCheck, MonitorOff, MonitorPlay, PanelLeftOpen, PanelRightOpen, SlidersHorizontal } from 'lucide-react'
-import { LIMITS } from '@/shared/engine'
+import { ALL_SCREENS_ID, LIMITS } from '@/shared/engine'
 import { useHub, initControl, isElectron } from '@/store/hub'
 import { Library } from './Library'
 import { ScreenMap } from './ScreenMap'
@@ -93,11 +93,18 @@ function useShortcuts(enabled: boolean, onToggleLibrary: () => void) {
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const t = e.target as HTMLElement
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable) return
+      const isTextInput =
+        t.tagName === 'TEXTAREA' ||
+        t.tagName === 'SELECT' ||
+        t.isContentEditable ||
+        (t.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes((t as HTMLInputElement).type))
+      if (isTextInput) return
       const s = useHub.getState()
       const sid = s.controlledScreenId
       const key = e.key.toLowerCase()
-      if (/^[1-9]$/.test(e.key)) {
+      if (e.key === '0') {
+        s.select(ALL_SCREENS_ID)
+      } else if (/^[1-9]$/.test(e.key)) {
         const sc = s.screens[Number(e.key) - 1]
         if (sc) s.select(sc.id)
       } else if (key === 'w' || key === 'a' || key === 's' || key === 'd') {
@@ -109,12 +116,21 @@ function useShortcuts(enabled: boolean, onToggleLibrary: () => void) {
       else if (e.key === 'ArrowDown') s.nextRundown()
       else if (e.key === 'ArrowUp') s.prevRundown()
       else if (key === 'r') {
-        const mid = s.live[sid]?.mediaId
-        if (mid) s.toggleLoop(mid)
+        if (sid === ALL_SCREENS_ID) {
+          const seen = new Set<string>()
+          for (const sc of s.screens) {
+            if (!sc.enabled || sc.role !== 'projection') continue
+            const mid = s.live[sc.id]?.mediaId
+            if (mid && !seen.has(mid)) { seen.add(mid); s.toggleLoop(mid) }
+          }
+        } else {
+          const mid = s.live[sid]?.mediaId
+          if (mid) s.toggleLoop(mid)
+        }
       }
       else if (key === 'm') s.toggleAudio(sid)
       else if (key === 'b') e.shiftKey ? s.setGlobalBlackout(!s.globalBlackout) : s.toggleBlackout(sid)
-      else if (e.key === 'Escape') s.clear(e.shiftKey ? { type: 'all' } : { type: 'screen', screenId: sid })
+      else if (e.key === 'Escape') s.clear(e.shiftKey || sid === ALL_SCREENS_ID ? { type: 'all' } : { type: 'screen', screenId: sid })
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)

@@ -63,6 +63,14 @@ export interface ScreenLive {
   audio: boolean
   /** volume do vídeo (0 a 1, padrão 1) */
   volume?: number
+  /** ajuste de enquadramento (padrão 'contain') */
+  fit?: 'contain' | 'cover'
+  /** fator de zoom (0.5 a 2.5, padrão 1) */
+  zoom?: number
+  /** deslocamento horizontal do enquadramento (-50 a 50, padrão 0) */
+  panX?: number
+  /** deslocamento vertical do enquadramento (-50 a 50, padrão 0) */
+  panY?: number
 }
 
 export interface RundownItem {

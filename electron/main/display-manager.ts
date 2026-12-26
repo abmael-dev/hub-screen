@@ -36,7 +36,7 @@ export class DisplayManager extends EventEmitter {
 
   /**
    * Associa monitores detectados ainda sem tela (incluindo o monitor principal,
-   * que abrirá sempre como janela flutuante na hora de projetar).
+   * que abre em tela cheia no Monitor 1 quando projetado).
    */
   autoAssign() {
     const primaryId = screen.getPrimaryDisplay().id

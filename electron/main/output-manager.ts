@@ -54,11 +54,11 @@ export class OutputManager extends EventEmitter {
     return [...this.windows.values()].map((e) => e.win).filter((w) => !w.isDestroyed())
   }
 
-  /** Garante uma janela por tela ativa; recria se o monitor mudou; fecha as removidas. */
+  /** Garante uma janela por tela ativa (projeção ou retorno); recria se o monitor mudou; fecha as removidas. */
   private sync(force = false) {
     this.syncing = true
     try {
-      const wanted = this.state.get().screens.filter((s) => s.enabled && s.role === 'projection')
+      const wanted = this.state.get().screens.filter((s) => s.enabled)
       const wantedIds = new Set(wanted.map((s) => s.id))
 
       for (const [id, e] of this.windows) {
@@ -66,13 +66,11 @@ export class OutputManager extends EventEmitter {
       }
       for (const sc of wanted) {
         const cur = this.windows.get(sc.id)
-        const rawDisplay = this.displays.find(sc.displayId)
-        // Monitor principal sempre abre como janela flutuante para não cobrir o controle
-        const display = rawDisplay && !this.displays.isPrimary(rawDisplay.id) ? rawDisplay : undefined
+        const display = this.displays.find(sc.displayId)
         const effective = display?.id
         if (cur && cur.displayId === effective && !force) continue
         if (cur && cur.displayId === effective && force) {
-          if (display) cur.win.setBounds(display.bounds)
+          if (display && !cur.win.isFullScreen()) cur.win.setBounds(display.bounds)
           continue
         }
         if (cur) { cur.win.destroy(); this.windows.delete(sc.id) }
@@ -84,9 +82,9 @@ export class OutputManager extends EventEmitter {
   }
 
   private create(sc: ScreenConfig) {
-    const rawDisplay = this.displays.find(sc.displayId)
-    const display = rawDisplay && !this.displays.isPrimary(rawDisplay.id) ? rawDisplay : undefined
-    const win = createOutputWindow(sc, display)
+    const display = this.displays.find(sc.displayId)
+    const isPrimary = this.displays.isPrimary(display?.id)
+    const win = createOutputWindow(sc, display, isPrimary)
     this.windows.set(sc.id, { win, displayId: display?.id })
     win.on('closed', () => {
       const e = this.windows.get(sc.id)
@@ -101,7 +99,7 @@ export class OutputManager extends EventEmitter {
 
 function signature(s: AppState) {
   return s.screens
-    .filter((x) => x.enabled && x.role === 'projection')
-    .map((x) => `${x.id}:${x.displayId ?? '-'}`)
+    .filter((x) => x.enabled)
+    .map((x) => `${x.id}:${x.role}:${x.displayId ?? '-'}`)
     .join('|')
 }

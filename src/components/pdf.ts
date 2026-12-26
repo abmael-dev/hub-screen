@@ -1,19 +1,37 @@
 import * as pdfjsLib from 'pdfjs-dist'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import workerCode from 'pdfjs-dist/build/pdf.worker.min.mjs?raw'
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc
+let workerInitialized = false
+function ensureWorker() {
+  if (workerInitialized) return
+  workerInitialized = true
+  try {
+    const blob = new Blob([workerCode], { type: 'text/javascript' })
+    const url = URL.createObjectURL(blob)
+    pdfjsLib.GlobalWorkerOptions.workerPort = new Worker(url, { type: 'module' })
+  } catch (err) {
+    console.error('[pdf] falha ao iniciar worker', err)
+  }
+}
 
 const docCache = new Map<string, Promise<PDFDocumentProxy>>()
 
 function getPdfDoc(src: string): Promise<PDFDocumentProxy> {
+  ensureWorker()
   let promise = docCache.get(src)
   if (!promise) {
-    const task = pdfjsLib.getDocument({ url: src })
-    promise = task.promise.catch((err) => {
-      docCache.delete(src)
-      throw err
-    })
+    promise = fetch(src)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.arrayBuffer()
+      })
+      .then((buf) => pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise)
+      .catch((err) => {
+        console.error('[pdf] falha ao abrir PDF', src, err)
+        docCache.delete(src)
+        throw err
+      })
     docCache.set(src, promise)
   }
   return promise
@@ -29,8 +47,8 @@ export async function probePdfPages(src: string): Promise<number | undefined> {
 }
 
 /**
- * Renderiza uma página do PDF em um canvas offscreen e copia atomicamente
- * para o canvas visível (evita piscar ao trocar slides com as setas).
+ * Renderiza uma página do PDF em um canvas offscreen (com fundo branco padrão de papel)
+ * e copia atomicamente para o canvas visível (evita piscar ao trocar slides com as setas).
  */
 export async function renderPdfPage(
   src: string,
@@ -55,6 +73,10 @@ export async function renderPdfPage(
   offscreen.height = Math.max(1, Math.round(viewport.height))
   const offCtx = offscreen.getContext('2d')
   if (!offCtx) return
+
+  // Páginas PDF sem fundo explícito assumem papel branco
+  offCtx.fillStyle = '#ffffff'
+  offCtx.fillRect(0, 0, offscreen.width, offscreen.height)
 
   const renderTask = page.render({ canvas: offscreen, canvasContext: offCtx, viewport })
   if (signal) {

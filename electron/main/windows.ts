@@ -57,8 +57,8 @@ export function createControlWindow(): BrowserWindow {
   return win
 }
 
-/** Janela de saída: tela cheia no monitor associado, ou janela flutuante se não houver monitor. */
-export function createOutputWindow(sc: ScreenConfig, display?: Electron.Display): BrowserWindow {
+/** Janela de saída: tela cheia no monitor associado (inclusive no Monitor 1), ou janela flutuante se não houver monitor. */
+export function createOutputWindow(sc: ScreenConfig, display?: Electron.Display, isPrimary = false): BrowserWindow {
   const base: Electron.BrowserWindowConstructorOptions = {
     title: `Hub Screen — ${sc.name}`,
     icon: appIcon,
@@ -70,13 +70,22 @@ export function createOutputWindow(sc: ScreenConfig, display?: Electron.Display)
   const win = display
     ? new BrowserWindow({
         ...base,
-        x: display.bounds.x, y: display.bounds.y, width: display.bounds.width, height: display.bounds.height,
-        frame: false, fullscreen: true, skipTaskbar: true, alwaysOnTop: true
+        x: display.bounds.x,
+        y: display.bounds.y,
+        width: display.bounds.width,
+        height: display.bounds.height,
+        frame: false,
+        fullscreen: true,
+        skipTaskbar: !isPrimary,
+        alwaysOnTop: !isPrimary
       })
     : new BrowserWindow({ ...base, width: 960, height: 540, useContentSize: true })
 
-  if (display) win.setAlwaysOnTop(true, 'screen-saver')
-  win.once('ready-to-show', () => win.showInactive())
+  if (display && !isPrimary) win.setAlwaysOnTop(true, 'screen-saver')
+  win.once('ready-to-show', () => {
+    if (isPrimary) win.show()
+    else win.showInactive()
+  })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   void loadPage(win, 'output', { screen: sc.id })
   return win
