@@ -7,6 +7,10 @@ on:
         description: 'Tag da release no GitHub para anexar os instaladores (ex: v1.0.0)'
         required: false
         default: 'v1.0.0'
+      platform:
+        description: 'Plataforma (all, windows, linux, macos)'
+        required: false
+        default: 'all'
 
 permissions:
   contents: write
@@ -15,15 +19,19 @@ jobs:
   build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    if: inputs.platform == 'all' || inputs.platform == matrix.key || inputs.platform == ''
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
+          - key: windows
+            os: windows-latest
             script: dist:win
-          - os: ubuntu-latest
+          - key: linux
+            os: ubuntu-latest
             script: dist:linux
-          - os: macos-14
+          - key: macos
+            os: macos-15
             script: dist:mac
 
     steps:
