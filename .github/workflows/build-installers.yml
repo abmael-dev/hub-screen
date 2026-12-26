@@ -19,7 +19,6 @@ jobs:
   build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    if: inputs.platform == 'all' || inputs.platform == matrix.key || inputs.platform == ''
     strategy:
       fail-fast: false
       matrix:
@@ -36,27 +35,33 @@ jobs:
 
     steps:
       - name: Checkout
+        if: inputs.platform == 'all' || inputs.platform == matrix.key || inputs.platform == ''
         uses: actions/checkout@v4
 
       - name: Setup Node.js
+        if: inputs.platform == 'all' || inputs.platform == matrix.key || inputs.platform == ''
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
       - name: Install dependencies
+        if: inputs.platform == 'all' || inputs.platform == matrix.key || inputs.platform == ''
         run: npm ci
 
       - name: Build installers
+        if: inputs.platform == 'all' || inputs.platform == matrix.key || inputs.platform == ''
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npm run ${{ matrix.script }} -- --publish never
 
       - name: List generated files
+        if: inputs.platform == 'all' || inputs.platform == matrix.key || inputs.platform == ''
         shell: bash
         run: ls -lh release/
 
       - name: Upload build artifacts
+        if: inputs.platform == 'all' || inputs.platform == matrix.key || inputs.platform == ''
         uses: actions/upload-artifact@v4
         with:
           name: installers-${{ matrix.os }}
@@ -67,7 +72,7 @@ jobs:
             release/*.deb
 
       - name: Attach to GitHub Release
-        if: inputs.release_tag != ''
+        if: (inputs.platform == 'all' || inputs.platform == matrix.key || inputs.platform == '') && inputs.release_tag != ''
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
