@@ -50,14 +50,26 @@ function FramingPad({
     return () => window.removeEventListener('keydown', onKey, true)
   }, [panX, panY, onPan])
 
+  const z = fit === 'cover' ? Math.max(1, zoom) : 1
+  const boxW = fit === 'cover' ? 100 / z : 72
+  const boxH = fit === 'cover' ? 100 / z : 72
+
   const updateFromPointer = (clientX: number, clientY: number) => {
     const el = padRef.current
     if (!el) return
     const r = el.getBoundingClientRect()
-    const nx = Math.min(1, Math.max(0, (clientX - r.left) / r.width))
-    const ny = Math.min(1, Math.max(0, (clientY - r.top) / r.height))
-    const nextX = Math.round((nx - 0.5) * 100)
-    const nextY = Math.round((0.5 - ny) * 100)
+    const px = (clientX - r.left) / r.width
+    const py = (clientY - r.top) / r.height
+    const bw = boxW / 100
+    const bh = boxH / 100
+    const spanX = 1 - bw
+    const spanY = 1 - bh
+    const nextX = spanX > 0.001
+      ? Math.round(((Math.min(1 - bw / 2, Math.max(bw / 2, px)) - bw / 2) / spanX - 0.5) * 100)
+      : 0
+    const nextY = spanY > 0.001
+      ? Math.round((0.5 - (Math.min(1 - bh / 2, Math.max(bh / 2, py)) - bh / 2) / spanY) * 100)
+      : 0
     onPan({ panX: nextX, panY: nextY })
   }
 
@@ -158,15 +170,12 @@ function FramingPad({
 
           {/* Visor azul: em Preencher diminui conforme o Zoom mostrando a área visível exata */}
           {(() => {
-            const z = fit === 'cover' ? Math.max(1, zoom) : 1
-            const boxW = fit === 'cover' ? 100 / z : 72
-            const boxH = fit === 'cover' ? 100 / z : 72
             const left = ((50 + panX) / 100) * (100 - boxW)
             const top = ((50 - panY) / 100) * (100 - boxH)
             return (
               <div
                 aria-hidden
-                className="pointer-events-none absolute rounded-[5px] border-2 border-accent bg-accent/20 shadow-[0_0_0_999px_rgb(9_10_14/0.55)] transition-[width,height,left,top] duration-75 ease-out"
+                className="pointer-events-none absolute rounded-[5px] border-2 border-accent bg-accent/20 shadow-[0_0_0_999px_rgb(9_10_14/0.55)] transition-[width,height] duration-75 ease-out"
                 style={{
                   width: `${boxW}%`,
                   height: `${boxH}%`,
