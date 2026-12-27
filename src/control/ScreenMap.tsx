@@ -135,8 +135,8 @@ function ScreenCard({ screen }: { screen: ScreenConfig }) {
   return (
     <div
       data-screen-card={screen.id}
-      onClick={() => select(screen.id)}
-      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); select(screen.id) } }}
+      onClick={() => { if (!isStage) select(screen.id) }}
+      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); if (!isStage) select(screen.id) } }}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}

@@ -231,11 +231,13 @@ export const useHub = create<HubStore>()((_set, get) => ({
       if (window.hub) {
         const paths = list.map((f) => window.hub!.pathForFile(f)).filter(Boolean)
         const items = await window.hub.importPaths(paths)
-        updatePlaceholders((p) => ({ ...p, stage: 'Preparando prévia…', progress: 92 }))
-        await enrich(items)
-        updatePlaceholders((p) => ({ ...p, stage: 'Pronto', progress: 100 }))
-        await new Promise((r) => setTimeout(r, 180))
-        markRecent(items)
+        if (items.length) {
+          updatePlaceholders((p) => ({ ...p, stage: 'Preparando prévia…', progress: 92 }))
+          await enrich(items)
+          updatePlaceholders((p) => ({ ...p, stage: 'Pronto', progress: 100 }))
+          await new Promise((r) => setTimeout(r, 180))
+          markRecent(items)
+        }
         return items
       }
       const items: MediaItem[] = []

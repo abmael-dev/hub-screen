@@ -403,9 +403,10 @@ export function applyCommand(s: AppState, c: Command, now = Date.now()): AppStat
       for (const [id, l] of Object.entries(s.live)) {
         if (validIds.has(id)) live[id] = l
       }
-      const controlledScreenId = validIds.has(s.controlledScreenId)
-        ? s.controlledScreenId
-        : (nextScreens[0]?.id ?? '')
+      const controlledScreenId =
+        s.controlledScreenId === ALL_SCREENS_ID || validIds.has(s.controlledScreenId)
+          ? s.controlledScreenId
+          : (nextScreens.find((x) => x.role === 'projection')?.id ?? nextScreens[0]?.id ?? '')
       const projectName = typeof c.projectName === 'string'
         ? c.projectName.slice(0, LIMITS.projectName)
         : s.projectName
