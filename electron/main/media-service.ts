@@ -1,7 +1,7 @@
 import { dialog, type BrowserWindow } from 'electron'
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { copyFile, mkdtemp, readdir, rm, stat } from 'node:fs/promises'
+import { copyFile, mkdtemp, open, readdir, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, extname, join } from 'node:path'
 import { promisify } from 'node:util'
@@ -15,7 +15,38 @@ const execFileAsync = promisify(execFile)
 
 const SLIDE = ['.pdf', '.pptx']
 const VIDEO = ['.mp4', '.m4v', '.webm', '.mov', '.mkv', '.ogv']
-const IMAGE = ['.jpg', '.jpeg', '.jfif', '.png', '.gif', '.webp', '.bmp', '.svg']
+const IMAGE = ['.jpg', '.jpeg', '.jfif', '.png', '.gif', '.webp', '.bmp']
+
+const MAX_BYTES: Record<'slide' | 'video' | 'image', number> = {
+  image: 25 * 1024 * 1024,
+  slide: 150 * 1024 * 1024,
+  video: 2 * 1024 * 1024 * 1024
+}
+
+async function hasValidMagicBytes(filePath: string, ext: string): Promise<boolean> {
+  let fh: Awaited<ReturnType<typeof open>> | null = null
+  try {
+    fh = await open(filePath, 'r')
+    const buf = Buffer.alloc(16)
+    const { bytesRead } = await fh.read(buf, 0, 16, 0)
+    if (bytesRead < 4) return false
+    if (ext === '.pdf') return buf.subarray(0, 4).toString('ascii') === '%PDF'
+    if (ext === '.pptx') return buf[0] === 0x50 && buf[1] === 0x4b && (buf[2] === 0x03 || buf[2] === 0x05 || buf[2] === 0x07)
+    if (ext === '.png') return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47
+    if (ext === '.jpg' || ext === '.jpeg' || ext === '.jfif') return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff
+    if (ext === '.gif') return buf.subarray(0, 4).toString('ascii') === 'GIF8'
+    if (ext === '.bmp') return buf[0] === 0x42 && buf[1] === 0x4d
+    if (ext === '.webp') return bytesRead >= 12 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    if (ext === '.mp4' || ext === '.m4v' || ext === '.mov') return bytesRead >= 8 && buf.subarray(4, 8).toString('ascii') === 'ftyp'
+    if (ext === '.webm' || ext === '.mkv') return buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3
+    if (ext === '.ogv') return buf.subarray(0, 4).toString('ascii') === 'OggS'
+    return false
+  } catch {
+    return false
+  } finally {
+    await fh?.close().catch(() => {})
+  }
+}
 
 function kindOf(file: string): MediaKind | null {
   const ext = extname(file).toLowerCase()
@@ -66,18 +97,19 @@ async function convertPptxWithLibreOffice(src: string, outPdf: string): Promise<
 
 async function convertPptxWithPowerPoint(src: string, outPdf: string): Promise<boolean> {
   if (process.platform !== 'win32') return false
-  const esc = (p: string) => p.replace(/'/g, "''")
   const ps = `
 $ErrorActionPreference = 'Stop'
+$srcPath = $env:HUB_PPTX_SRC
+$outPath = $env:HUB_PPTX_OUT
 $ppt = New-Object -ComObject PowerPoint.Application
 try {
   $ppt.DisplayAlerts = 1
-  $pres = $ppt.Presentations.Open('${esc(src)}', -1, 0, 0)
+  $pres = $ppt.Presentations.Open($srcPath, -1, 0, 0)
   try {
     try {
-      $pres.ExportAsFixedFormat('${esc(outPdf)}', 2)
+      $pres.ExportAsFixedFormat($outPath, 2)
     } catch {
-      $pres.SaveAs('${esc(outPdf)}', 32)
+      $pres.SaveAs($outPath, 32)
     }
   } finally {
     $pres.Close()
@@ -87,7 +119,10 @@ try {
 }
 `
   try {
-    await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { timeout: 60000 })
+    await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+      timeout: 60000,
+      env: { ...process.env, HUB_PPTX_SRC: src, HUB_PPTX_OUT: outPdf }
+    })
     return existsSync(outPdf)
   } catch (err) {
     console.error('[media] PowerPoint COM falhou:', err)
@@ -114,9 +149,10 @@ export class MediaService {
       if (!kind || kind === 'text') continue
       try {
         const st = await stat(src)
-        if (!st.isFile()) continue
-        const id = uid()
+        if (!st.isFile() || st.size <= 0 || st.size > MAX_BYTES[kind]) continue
         const ext = extname(src).toLowerCase()
+        if (!(await hasValidMagicBytes(src, ext))) continue
+        const id = uid()
 
         if (ext === '.pptx') {
           const fileName = `${id}.pdf`

@@ -10,7 +10,7 @@ export const MEDIA_SCHEME = 'hub-media'
 const MIME: Record<string, string> = {
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.mkv': 'video/x-matroska',
   '.ogv': 'video/ogg', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.jfif': 'image/jpeg', '.png': 'image/png',
-  '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp', '.svg': 'image/svg+xml',
+  '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp',
   '.pdf': 'application/pdf',
   '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4'
 }
@@ -53,6 +53,7 @@ export function handleMediaProtocol() {
           status: 206,
           headers: {
             'Content-Type': type,
+            'X-Content-Type-Options': 'nosniff',
             'Accept-Ranges': 'bytes',
             'Access-Control-Allow-Origin': '*',
             'Content-Range': `bytes ${start}-${end}/${size}`,
@@ -65,6 +66,7 @@ export function handleMediaProtocol() {
         status: 200,
         headers: {
           'Content-Type': type,
+          'X-Content-Type-Options': 'nosniff',
           'Accept-Ranges': 'bytes',
           'Access-Control-Allow-Origin': '*',
           'Content-Length': String(size)

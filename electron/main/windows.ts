@@ -51,8 +51,12 @@ export function createControlWindow(): BrowserWindow {
     win.show()
     emitMax()
   })
-  // links externos nunca abrem dentro do app
+  // links externos nunca abrem nem navegam dentro do app
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (e, url) => {
+    const allowed = isDev ? url.startsWith(process.env['ELECTRON_RENDERER_URL'] ?? '') : url.startsWith('file://')
+    if (!allowed) e.preventDefault()
+  })
   void loadPage(win, 'index')
   return win
 }
@@ -87,6 +91,10 @@ export function createOutputWindow(sc: ScreenConfig, display?: Electron.Display,
     else win.showInactive()
   })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (e, url) => {
+    const allowed = isDev ? url.startsWith(process.env['ELECTRON_RENDERER_URL'] ?? '') : url.startsWith('file://')
+    if (!allowed) e.preventDefault()
+  })
   void loadPage(win, 'output', { screen: sc.id })
   return win
 }

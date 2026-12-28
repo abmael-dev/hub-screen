@@ -1,16 +1,17 @@
 # Hub Screen
 
-Controle múltiplos projetores, TVs e painéis de LED em tempo real a partir de uma única tela.
+Controle múltiplos projetores, TVs, painéis de LED e retorno de palco em tempo real a partir de uma única tela.
 
 ![Interface principal do Hub Screen](./docs/readme-mockup.png)
 
 ## Principais recursos
 
-- **Várias telas ao mesmo tempo:** envie conteúdos diferentes para cada projetor ou sincronize todos com um clique.
-- **Slides, vídeos e imagens:** importe arquivos, controle reprodução, loop, áudio por tela e tela preta instantânea.
-- **Arraste e projete:** arraste qualquer mídia da biblioteca direto para a tela desejada com preview ao vivo.
-- **Roteiro por etapa:** monte a sequência do evento e conduza tudo com **Iniciar roteiro**, **Anterior** e **Próximo**.
-- **100% offline:** sem cadastro e sem internet, com tudo salvo no seu computador.
+- **Até 6 telas simultâneas:** envie conteúdos diferentes para cada saída ou sincronize todas com um clique (ou duplo clique na biblioteca).
+- **Retorno de palco:** tela dedicada para o apresentador com slide atual, prévia do próximo slide e relógio ao vivo.
+- **PPTX, PDF, vídeos e imagens:** importe apresentações PowerPoint, PDFs, vídeos e imagens com controle de reprodução, loop, volume por tela e tela preta instantânea.
+- **Enquadramento ao vivo:** alterne entre **Ajustar** e **Preencher**, aplique **Zoom** e mova a posição em 2D em tempo real.
+- **Roteiro por etapa:** monte a sequência do evento e conduza tudo com **Iniciar roteiro**, **Anterior**, **Próximo**, arrastar e soltar e atalhos (`WASD`, `Espaço`, `B`, `Esc`).
+- **100% offline:** sem cadastro e sem internet, com painéis recolhíveis para notebooks e projetos salvos localmente.
 
 ## Download
 
