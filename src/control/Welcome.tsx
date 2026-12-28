@@ -202,29 +202,35 @@ export function Welcome({ onContinue, onProjectRenamed }: Props) {
 
                       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs text-muted">{s.description}</p>
-                        {isElectron && (
-                          <select
-                            aria-label={`Monitor físico para ${s.name}`}
-                            className="input !w-auto !py-1 text-xs"
-                            value={s.displayId ?? ''}
-                            onChange={(e) => {
-                              const val = e.target.value ? Number(e.target.value) : undefined
-                              const d = displays.find((x) => x.id === val)
-                              patchScreen(s.id, {
-                                displayId: val,
-                                enabled: true,
-                                ...(d ? { width: d.width, height: d.height } : {})
-                              })
-                            }}
-                          >
-                            <option value="">Janela flutuante</option>
-                            {displays.map((d) => (
-                              <option key={d.id} value={d.id}>
-                                {d.label} ({d.width}×{d.height}){d.primary ? ' · Principal (Monitor 1)' : ''}
-                              </option>
-                            ))}
-                          </select>
-                        )}
+                        {isElectron && (() => {
+                          const hasStaleDisplay = s.displayId != null && !displays.some((d) => d.id === s.displayId)
+                          return (
+                            <select
+                              aria-label={`Monitor físico para ${s.name}`}
+                              className="input !w-auto !py-1 text-xs"
+                              value={s.displayId ?? ''}
+                              onChange={(e) => {
+                                const val = e.target.value ? Number(e.target.value) : undefined
+                                const d = displays.find((x) => x.id === val)
+                                patchScreen(s.id, {
+                                  displayId: val,
+                                  enabled: true,
+                                  ...(d ? { width: d.width, height: d.height } : {})
+                                })
+                              }}
+                            >
+                              {hasStaleDisplay && (
+                                <option value={s.displayId}>Monitor desconectado</option>
+                              )}
+                              <option value="">Janela flutuante</option>
+                              {displays.map((d) => (
+                                <option key={d.id} value={d.id}>
+                                  {d.label} ({d.width}×{d.height}){d.primary ? ' · Principal (Monitor 1)' : ''}
+                                </option>
+                              ))}
+                            </select>
+                          )
+                        })()}
                       </div>
                     </div>
                   </div>

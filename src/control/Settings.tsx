@@ -152,6 +152,9 @@ export function Settings({ onClose }: { onClose: () => void }) {
                         })
                       }}
                     >
+                      {s.displayId != null && !displays.some((d) => d.id === s.displayId) && (
+                        <option value={s.displayId}>Monitor desconectado</option>
+                      )}
                       <option value="">Janela flutuante</option>
                       {displays.map((d) => (
                         <option key={d.id} value={d.id}>
