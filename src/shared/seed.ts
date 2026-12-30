@@ -10,7 +10,7 @@ export const BACKGROUND_PRESETS: { name: string; bg: IdleBackground }[] = [
 export const SEED_SCREENS: ScreenConfig[] = [
   { id: 'tela-1', name: 'Tela principal', description: 'Monitor do computador', width: 1920, height: 1080, role: 'projection', enabled: true, background: BACKGROUND_PRESETS[0].bg },
   { id: 'tela-2', name: 'Tela 1', description: 'Data show esquerdo', width: 1920, height: 1080, role: 'projection', enabled: true, background: BACKGROUND_PRESETS[0].bg },
-  { id: 'tela-3', name: 'Tela 2', description: 'Data show direito', width: 1280, height: 720, role: 'projection', enabled: true, background: BACKGROUND_PRESETS[1].bg }
+  { id: 'tela-3', name: 'Tela 2', description: 'Data show direito', width: 1280, height: 720, role: 'projection', enabled: true, background: BACKGROUND_PRESETS[0].bg }
 ]
 
 export const SEED_GROUPS: ScreenGroup[] = [

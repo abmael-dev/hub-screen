@@ -29,38 +29,39 @@ function findTemplate(tpl: string) {
 interface Props {
   operator: OperatorProfile
   projects: ProjectEntry[]
+  activeProjectId?: string | null
   canReturn?: boolean
-  onCreate: (name: string, template: string) => void
+  onCreate: (name: string, template: string, baseProjects?: ProjectEntry[]) => void
   onOpen: (project: ProjectEntry) => void
   onSaveList: (next: ProjectEntry[]) => void
   onCancel?: () => void
   onEditOperator: () => void
 }
 
-export function Projects({ operator, projects, canReturn, onCreate, onOpen, onSaveList, onCancel, onEditOperator }: Props) {
+export function Projects({ operator, projects, activeProjectId, canReturn, onCreate, onOpen, onSaveList, onCancel, onEditOperator }: Props) {
   const [name, setName] = useState('')
   const [template, setTemplate] = useState<string>('formatura')
   const [draftProjects, setDraftProjects] = useState<ProjectEntry[]>(projects)
 
   const listDirty = JSON.stringify(draftProjects) !== JSON.stringify(projects)
+  const activeStillExists = !!activeProjectId && draftProjects.some((p) => p.id === activeProjectId)
   const nearLimit = name.length >= LIMITS.projectName - 6
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault()
-    if (listDirty) onSaveList(draftProjects)
     const tpl = TEMPLATES.find((t) => t.id === template)
     const finalName = (name.trim() || `Novo projeto (${tpl?.label ?? 'Evento'})`).slice(0, LIMITS.projectName)
-    onCreate(finalName, tpl?.label ?? 'Evento')
+    onCreate(finalName, tpl?.label ?? 'Evento', draftProjects)
   }
 
   const handleSaveAndReturn = () => {
-    if (listDirty) onSaveList(draftProjects)
     if (name.trim()) {
       const tpl = TEMPLATES.find((t) => t.id === template)
-      onCreate(name.trim().slice(0, LIMITS.projectName), tpl?.label ?? 'Evento')
+      onCreate(name.trim().slice(0, LIMITS.projectName), tpl?.label ?? 'Evento', draftProjects)
       return
     }
-    onCancel?.()
+    if (listDirty) onSaveList(draftProjects)
+    if (activeStillExists) onCancel?.()
   }
 
   return (
@@ -214,12 +215,16 @@ export function Projects({ operator, projects, canReturn, onCreate, onOpen, onSa
         {canReturn && onCancel && (
           <footer className="flex items-center justify-between gap-3 border-t border-line pt-4 px-1">
             <span className="text-xs text-muted">
-              {listDirty || name.trim() ? 'Há alterações não salvas' : 'Você pode voltar ao projeto atual a qualquer momento'}
+              {!activeStillExists && !name.trim()
+                ? 'O projeto atual foi removido da lista'
+                : listDirty || name.trim()
+                  ? 'Há alterações não salvas'
+                  : 'Você pode voltar ao projeto atual a qualquer momento'}
             </span>
             <div className="flex items-center gap-2">
               <button type="button" className="btn" onClick={onCancel}>Cancelar</button>
               <button type="button" className="btn btn-primary" onClick={handleSaveAndReturn}>
-                <Check size={14} strokeWidth={2} /> Salvar e voltar
+                <Check size={14} strokeWidth={2} /> {!activeStillExists && !name.trim() ? 'Salvar alterações' : 'Salvar e voltar'}
               </button>
             </div>
           </footer>

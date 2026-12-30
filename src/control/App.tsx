@@ -145,6 +145,7 @@ export function App() {
   const outputsOpen = useHub((s) => s.outputsOpen)
   const [operator, setOperator] = useState<OperatorProfile | null>(loadOperator)
   const [projects, setProjects] = useState<ProjectEntry[]>(loadProjects)
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(() => loadLastProject(loadProjects())?.id ?? null)
   const [view, setView] = useState<View>(() => {
     const op = loadOperator()
     if (!op) return 'setup'
@@ -201,17 +202,18 @@ export function App() {
   const handleSaveOperator = (profile: OperatorProfile) => {
     setOperator(profile)
     try { localStorage.setItem(OPERATOR_KEY, JSON.stringify(profile)) } catch { /* ignore */ }
-    setView(loadLastProject(projects) ? 'workspace' : 'projects')
+    setView(activeProjectId && projects.some((p) => p.id === activeProjectId) ? 'workspace' : 'projects')
   }
 
-  const handleCreateProject = (name: string, template: string) => {
+  const handleCreateProject = (name: string, template: string, baseProjects?: ProjectEntry[]) => {
     const entry: ProjectEntry = {
       id: `proj-${Math.random().toString(36).slice(2, 8)}`,
       name,
       template,
       updatedAt: 'Agora'
     }
-    saveProjects([entry, ...projects])
+    saveProjects([entry, ...(baseProjects ?? projects)])
+    setActiveProjectId(entry.id)
     rememberLastProject(entry.id)
     useHub.getState().setProjectName(name)
     useHub.getState().clearRundown()
@@ -220,6 +222,7 @@ export function App() {
   }
 
   const handleOpenProject = (p: ProjectEntry) => {
+    setActiveProjectId(p.id)
     rememberLastProject(p.id)
     useHub.getState().setProjectName(p.name)
     setView('workspace')
@@ -227,19 +230,17 @@ export function App() {
 
   const handleSaveProjectList = (next: ProjectEntry[]) => {
     saveProjects(next)
-    try {
-      const lastId = localStorage.getItem(LAST_PROJECT_KEY)
-      if (lastId && !next.some((p) => p.id === lastId)) {
-        rememberLastProject(next[0]?.id ?? null)
-      }
-    } catch { /* ignore */ }
+    if (activeProjectId && !next.some((p) => p.id === activeProjectId)) {
+      setActiveProjectId(null)
+      rememberLastProject(null)
+      useHub.getState().setProjectName('')
+      useHub.getState().clearRundown()
+      useHub.getState().clear({ type: 'all' })
+    }
   }
 
   const syncCurrentProjectName = (clean: string) => {
-    try {
-      const lastId = localStorage.getItem(LAST_PROJECT_KEY)
-      if (lastId) saveProjects(projects.map((p) => (p.id === lastId ? { ...p, name: clean, updatedAt: 'Agora' } : p)))
-    } catch { /* ignore */ }
+    if (activeProjectId) saveProjects(projects.map((p) => (p.id === activeProjectId ? { ...p, name: clean, updatedAt: 'Agora' } : p)))
   }
 
   const commitProjectName = () => {
@@ -263,11 +264,13 @@ export function App() {
     }
 
     if (view === 'projects') {
+      const canReturn = !!activeProjectId && projects.some((p) => p.id === activeProjectId)
       return (
         <Projects
           operator={operator}
           projects={projects}
-          canReturn={projects.length > 0}
+          activeProjectId={activeProjectId}
+          canReturn={canReturn}
           onCreate={handleCreateProject}
           onOpen={handleOpenProject}
           onSaveList={handleSaveProjectList}
