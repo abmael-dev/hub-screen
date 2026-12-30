@@ -125,10 +125,10 @@ export function Projects({ operator, projects, canReturn, onCreate, onOpen, onSa
                         aria-pressed={active}
                         onClick={() => setTemplate(t.id)}
                         className={`cursor-pointer rounded-xl border p-3 text-left transition-colors ${
-                          active ? 'border-white/35 bg-panel3 text-white' : 'border-line bg-panel2 text-fg hover:border-line2 hover:bg-panel3/70'
+                          active ? 'border-accent/50 bg-panel3 text-white' : 'border-line bg-panel2 text-fg hover:border-line2 hover:bg-panel3/70'
                         }`}
                       >
-                        <Icon size={17} strokeWidth={1.75} className={active ? 'text-white' : 'text-muted'} aria-hidden />
+                        <Icon size={17} strokeWidth={1.75} className={active ? 'text-accent2' : 'text-muted'} aria-hidden />
                         <div className="mt-2 text-xs font-semibold">{t.label}</div>
                         <div className="mt-0.5 text-[11px] leading-snug text-muted">{t.desc}</div>
                       </button>
